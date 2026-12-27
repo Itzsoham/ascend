@@ -94,7 +94,7 @@ function renderHeader(
       <div class="sys-header">
         <div>
           <div class="sys-kicker">[ SYSTEM // DAILY QUEST ]</div>
-          <h1 class="sys-title">KHATA</h1>
+          <h1 class="sys-title">ASCEND</h1>
           <p class="sys-rules">Rules: 2 of 3 passes. Fail = +30 study min next day.</p>
         </div>
         <div class="progression-cluster">
@@ -472,7 +472,7 @@ function bindEvents(todayKey: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `khata-backup-${todayKey}.json`;
+    a.download = `ascend-backup-${todayKey}.json`;
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -489,7 +489,7 @@ function bindEvents(todayKey: string): void {
           render();
         }
       } catch {
-        alert('Invalid KHATA JSON backup file.');
+        alert('Invalid ASCEND JSON backup file.');
       }
     });
   });

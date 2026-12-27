@@ -1,15 +1,16 @@
 :root {
   color-scheme: dark;
 
-  --bg-void: #04070f;
-  --bg-panel: rgba(9, 16, 32, 0.88);
-  --bg-panel-elevated: rgba(13, 24, 46, 0.94);
-  --bg-input: rgba(5, 11, 24, 0.95);
+  --bg-void: #02040a;
+  --bg-panel: rgba(6, 11, 23, 0.92);
+  --bg-panel-elevated: rgba(10, 18, 36, 0.96);
+  --bg-input: #030814;
 
-  --sys-cyan: #00e5ff;
-  --sys-cyan-dim: rgba(0, 229, 255, 0.28);
-  --sys-cyan-glow: rgba(0, 229, 255, 0.14);
-  --sys-blue: #3b82f6;
+  --sys-cyan: #38bdf8;
+  --sys-cyan-bright: #00e5ff;
+  --sys-cyan-dim: rgba(56, 189, 248, 0.28);
+  --sys-cyan-glow: rgba(0, 229, 255, 0.12);
+  --sys-blue: #2563eb;
 
   --pass-color: #34d399;
   --pass-bg: rgba(16, 185, 129, 0.14);
@@ -20,23 +21,23 @@
   --fail-border: rgba(251, 113, 133, 0.45);
 
   --rest-color: #94a3b8;
-  --rest-bg: rgba(148, 163, 184, 0.12);
-  --rest-border: rgba(148, 163, 184, 0.35);
+  --rest-bg: rgba(148, 163, 184, 0.1);
+  --rest-border: rgba(148, 163, 184, 0.32);
 
   --warn-color: #fbbf24;
   --warn-bg: rgba(251, 191, 36, 0.12);
 
-  --text-primary: #e6f4ff;
-  --text-secondary: #8fb0cc;
-  --text-muted: #58728c;
+  --text-primary: #f0f7ff;
+  --text-secondary: #9ec5e6;
+  --text-muted: #6f8fae;
 
   --font-display: 'Rajdhani', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --scrollbar-track: #070d1b;
+  --scrollbar-track: #030712;
   --scrollbar-thumb: #1e3a5f;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  accent-color: var(--sys-cyan);
+  accent-color: var(--sys-cyan-bright);
 }
 
 @supports not (scrollbar-color: auto) {
@@ -63,10 +64,11 @@ body {
   min-height: 100vh;
   background-color: var(--bg-void);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.08), transparent 55%),
-    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 36px 36px, 36px 36px;
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(0, 229, 255, 0.13), transparent 65%),
+    radial-gradient(circle at 85% 25%, rgba(37, 99, 235, 0.08), transparent 45%),
+    linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
   color: var(--text-primary);
   font-family: var(--font-display);
   line-height: 1.45;
@@ -88,10 +90,11 @@ body {
   background: var(--bg-panel);
   border: 1px solid var(--sys-cyan-dim);
   box-shadow:
-    0 0 24px rgba(0, 229, 255, 0.06),
-    inset 0 0 20px rgba(0, 229, 255, 0.03);
-  padding: 1.15rem 1.25rem;
-  backdrop-filter: blur(8px);
+    0 12px 36px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(0, 229, 255, 0.06),
+    inset 0 1px 0 rgba(56, 189, 248, 0.16);
+  padding: 1.2rem 1.3rem;
+  backdrop-filter: blur(12px);
 }
 
 .sys-window::before,
@@ -343,14 +346,24 @@ input:focus-visible {
 
 .quest-input {
   width: 100%;
-  background: rgba(10, 20, 40, 0.9);
-  border: 1px solid rgba(143, 176, 204, 0.3);
+  background: var(--bg-input);
+  border: 1px solid rgba(56, 189, 248, 0.25);
   color: #ffffff;
+  color-scheme: dark;
   font-family: var(--font-mono);
   font-size: 1.05rem;
   font-weight: 600;
-  padding: 0.45rem 0.55rem;
+  padding: 0.45rem 0.6rem;
   min-height: 40px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.quest-input:focus {
+  border-color: var(--sys-cyan-bright);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 12px rgba(0, 229, 255, 0.22);
 }
 
 .quest-target {

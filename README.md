@@ -1,6 +1,6 @@
 # ascend
 
-**KHATA — Solo Leveling System Habit Tracker (v1)**
+**ASCEND — Solo Leveling System Habit Tracker (v1)**
 
 A fast, local-first daily habit system inspired by Solo Leveling's holographic System UI.
 
