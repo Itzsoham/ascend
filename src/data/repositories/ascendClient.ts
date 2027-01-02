@@ -1,5 +1,22 @@
 import { getDb } from '../db/database';
 import {
+  deleteReminderCloud,
+  patchDungeonStatusCloud,
+  patchReminderCloud,
+  patchRewardStatusCloud,
+  patchSkillStatusCloud,
+  postDungeonCheckpointAdvanceCloud,
+  postDungeonStartCloud,
+  postReminderCreateCloud,
+  postReminderEventCloud,
+  postRewardCreateCloud,
+  postSkillCloud,
+  postSkillCustomTaskToggleCloud,
+  postSkillStageActivityCloud,
+  postSkillStageCompleteCloud,
+  putWeeklyReviewCloud,
+} from '../cloud/expandedApiClient';
+import {
   inspectLegacyKhataStorage,
   migrateLegacyKhataData,
   type LegacyMigrationResult,
@@ -58,9 +75,35 @@ import {
   type SettingsUpdateOutcome,
   type UpdateProfileSettingsInput,
 } from './profileSettingsRepository';
+import {
+  fetchBootstrapSnapshot,
+  getExportBundleCloud,
+  patchCategoryCloud,
+  patchHabitStatusCloud,
+  patchQuestGroupStatusCloud,
+  patchQuestStatusCloud,
+  postAdoptLocalCloud,
+  postCategoryCloud,
+  postHabitCloud,
+  postHabitCompleteCloud,
+  postHabitReverseCloud,
+  postQuestChecklistToggleCloud,
+  postQuestCloud,
+  postQuestCompleteCloud,
+  postQuestGroupCloud,
+  postQuestReverseCloud,
+  postRestToggleCloud,
+  putDailyReviewCloud,
+  putHabitCloud,
+  putProfileSettingsCloud,
+  putQuestCloud,
+  putQuestGroupCloud,
+  type AdoptLocalApiResult,
+} from '../cloud/cloudApiClient';
 import { getCurrentAscensionDayKey } from '@/domain/dates/ascendDates';
 import {
   DEFAULT_DAY_BOUNDARY_TIME,
+  DEFAULT_QUALIFYING_MIN_XP,
   DEFAULT_TIMEZONE,
 } from '@/domain/progression/progressionConfig';
 import {
@@ -70,6 +113,8 @@ import {
 } from '@/domain/progression/progression';
 import { computeOverallStreaks, type OverallStreakSummary } from '@/domain/rules/streakRules';
 import type {
+  AchievementRecord,
+  AchievementUnlockRecord,
   ActivityEventRecord,
   AttributeProgressState,
   AttributeRecord,
@@ -77,11 +122,17 @@ import type {
   CategoryRecord,
   DailyRecord,
   DailyReviewRecord,
+  DungeonActivityLinkRecord,
+  DungeonCheckpointRecord,
+  DungeonInstanceRecord,
+  DungeonTemplateRecord,
   EntityStatus,
   HabitCompletionRecord,
   HabitRecord,
   LevelProgressState,
   MigrationArchiveRecord,
+  MilestoneRecord,
+  NotificationEventRecord,
   ProfileRecord,
   QuestChecklistItemRecord,
   QuestCompletionRecord,
@@ -91,12 +142,41 @@ import type {
   QuestGroupRecord,
   QuestRecord,
   QuestStatus,
+  ReminderRecord,
+  RewardRecord,
   SettingsRecord,
+  SkillRecord,
+  SkillStageActivityRecord,
+  SkillStageProgressRecord,
+  SkillStageRecord,
+  WeeklyReviewRecord,
   XpTransactionRecord,
 } from '@/domain/types';
 import type { AscendExportBundle } from '@/domain/validation/schemas';
 
 export type { OverallStreakSummary } from '@/domain/rules/streakRules';
+
+export type AscendTransportMode = 'cloud' | 'local';
+
+let transportModeOverride: AscendTransportMode | null = null;
+
+/**
+ * Resolves the active persistence transport (`cloud` in real browser sessions, `local` inside
+ * Vitest unit/UI tests unless explicitly overridden with `setAscendTransportModeForTesting`).
+ */
+export function getAscendTransportMode(): AscendTransportMode {
+  if (transportModeOverride) {
+    return transportModeOverride;
+  }
+  if (import.meta.env.MODE === 'test') {
+    return 'local';
+  }
+  return 'cloud';
+}
+
+export function setAscendTransportModeForTesting(mode: AscendTransportMode | null): void {
+  transportModeOverride = mode;
+}
 
 export interface AscendSnapshot {
   initialized: boolean;
@@ -120,16 +200,31 @@ export interface AscendSnapshot {
   activityEvents: ActivityEventRecord[];
   dailyRecords: DailyRecord[];
   dailyReviews: DailyReviewRecord[];
+  weeklyReviews?: WeeklyReviewRecord[];
   migrationArchives: MigrationArchiveRecord[];
+  skills?: SkillRecord[];
+  skillStages?: SkillStageRecord[];
+  skillStageActivities?: SkillStageActivityRecord[];
+  skillStageProgress?: SkillStageProgressRecord[];
+  dungeonTemplates?: DungeonTemplateRecord[];
+  dungeonInstances?: DungeonInstanceRecord[];
+  dungeonCheckpoints?: DungeonCheckpointRecord[];
+  dungeonActivityLinks?: DungeonActivityLinkRecord[];
+  achievements?: AchievementRecord[];
+  achievementUnlocks?: AchievementUnlockRecord[];
+  milestones?: MilestoneRecord[];
+  rewards?: RewardRecord[];
+  reminders?: ReminderRecord[];
+  notificationEvents?: NotificationEventRecord[];
   levelProgress: LevelProgressState;
   streaks: OverallStreakSummary;
 }
 
 /**
- * Loads a complete read-only snapshot of all ASCEND stores for reactive UI rendering.
+ * Loads a read-only snapshot from the local browser IndexedDB (`ascend_v1_db`).
  * Kept strictly read-only because Dexie `useLiveQuery` forbids write transactions inside queriers.
  */
-export async function loadAscendSnapshot(): Promise<AscendSnapshot> {
+export async function loadLocalAscendSnapshot(): Promise<AscendSnapshot> {
   const db = getDb();
 
   const [
@@ -222,6 +317,13 @@ export async function loadAscendSnapshot(): Promise<AscendSnapshot> {
   };
 }
 
+export async function loadAscendSnapshot(): Promise<AscendSnapshot> {
+  if (getAscendTransportMode() === 'cloud') {
+    return fetchBootstrapSnapshot();
+  }
+  return loadLocalAscendSnapshot();
+}
+
 export const ascendClient = {
   ensureDefaults: (): Promise<void> => ensureBaseDefaults(getDb()),
 
@@ -230,70 +332,147 @@ export const ascendClient = {
   migrateLegacyStorage: (timezone?: string): Promise<LegacyMigrationResult> =>
     migrateLegacyKhataData(getDb(), undefined, timezone),
 
-  initializeJourney: (input: InitializeJourneyInput) => initializeJourneyProfile(getDb(), input),
+  initializeJourney: async (input: InitializeJourneyInput) => {
+    if (getAscendTransportMode() === 'cloud') {
+      const outcome = await putProfileSettingsCloud({
+        displayName: input.displayName,
+        avatarAccent: input.avatarAccent,
+        timezone: input.timezone,
+        dayBoundaryTime: input.dayBoundaryTime,
+        qualifyingDayRule: 'at_least_one_completion',
+        qualifyingMinXp: DEFAULT_QUALIFYING_MIN_XP,
+        theme: input.theme,
+        soundEnabled: false,
+        onboardingCompleted: true,
+        activityManagementMode: input.activityManagementMode,
+        accountabilityMode: input.accountabilityMode,
+        weeklyReviewMode: input.weeklyReviewMode,
+        focusDomains: input.focusDomains,
+        preservedJourneyStartDate: input.preservedJourneyStartDate ?? null,
+      });
+      return {
+        profile: undefined,
+        settings: outcome.settings,
+      };
+    }
+    return initializeJourneyProfile(getDb(), input);
+  },
 
-  createHabit: (input: CreateHabitInput): Promise<HabitRecord> => createHabit(getDb(), input),
+  createHabit: (input: CreateHabitInput): Promise<HabitRecord> =>
+    getAscendTransportMode() === 'cloud' ? postHabitCloud(input) : createHabit(getDb(), input),
 
   updateHabit: (habitId: string, input: CreateHabitInput): Promise<HabitRecord> =>
-    updateHabit(getDb(), habitId, input),
+    getAscendTransportMode() === 'cloud'
+      ? putHabitCloud(habitId, input)
+      : updateHabit(getDb(), habitId, input),
 
   changeHabitStatus: (habitId: string, status: EntityStatus): Promise<HabitRecord> =>
-    changeHabitStatus(getDb(), habitId, status),
+    getAscendTransportMode() === 'cloud'
+      ? patchHabitStatusCloud(habitId, status)
+      : changeHabitStatus(getDb(), habitId, status),
 
   completeHabit: (params: CompleteHabitParams): Promise<CompleteHabitResult> =>
-    completeHabit(getDb(), params),
+    getAscendTransportMode() === 'cloud'
+      ? postHabitCompleteCloud(params)
+      : completeHabit(getDb(), params),
 
   reverseHabitCompletion: (completionId: string, reasonNote?: string): Promise<ReversalResult> =>
-    reverseHabitCompletion(getDb(), completionId, reasonNote),
+    getAscendTransportMode() === 'cloud'
+      ? postHabitReverseCloud(completionId, reasonNote)
+      : reverseHabitCompletion(getDb(), completionId, reasonNote),
 
-  createQuest: (input: CreateQuestInput): Promise<QuestRecord> => createQuest(getDb(), input),
+  createQuest: (input: CreateQuestInput): Promise<QuestRecord> =>
+    getAscendTransportMode() === 'cloud' ? postQuestCloud(input) : createQuest(getDb(), input),
 
   updateQuest: (questId: string, input: CreateQuestInput): Promise<QuestRecord> =>
-    updateQuest(getDb(), questId, input),
+    getAscendTransportMode() === 'cloud'
+      ? putQuestCloud(questId, input)
+      : updateQuest(getDb(), questId, input),
 
   changeQuestStatus: (questId: string, status: QuestStatus): Promise<QuestRecord> =>
-    changeQuestStatus(getDb(), questId, status),
+    getAscendTransportMode() === 'cloud'
+      ? patchQuestStatusCloud(questId, status)
+      : changeQuestStatus(getDb(), questId, status),
 
   toggleChecklistItem: (questId: string, itemId: string, dayKey?: string): Promise<void> =>
-    toggleQuestChecklistItem(getDb(), questId, itemId, dayKey),
+    getAscendTransportMode() === 'cloud'
+      ? postQuestChecklistToggleCloud(questId, itemId, dayKey)
+      : toggleQuestChecklistItem(getDb(), questId, itemId, dayKey),
 
   completeQuest: (params: CompleteQuestParams): Promise<CompleteQuestResult> =>
-    completeQuest(getDb(), params),
+    getAscendTransportMode() === 'cloud'
+      ? postQuestCompleteCloud(params)
+      : completeQuest(getDb(), params),
 
   reverseQuestCompletion: (completionId: string, reasonNote?: string): Promise<ReversalResult> =>
-    reverseQuestCompletion(getDb(), completionId, reasonNote),
+    getAscendTransportMode() === 'cloud'
+      ? postQuestReverseCloud(completionId, reasonNote)
+      : reverseQuestCompletion(getDb(), completionId, reasonNote),
 
   createQuestGroup: (input: CreateQuestGroupInput): Promise<QuestGroupRecord> =>
-    createQuestGroup(getDb(), input),
+    getAscendTransportMode() === 'cloud'
+      ? postQuestGroupCloud(input)
+      : createQuestGroup(getDb(), input),
 
   updateQuestGroup: (groupId: string, input: CreateQuestGroupInput): Promise<QuestGroupRecord> =>
-    updateQuestGroup(getDb(), groupId, input),
+    getAscendTransportMode() === 'cloud'
+      ? putQuestGroupCloud(groupId, input)
+      : updateQuestGroup(getDb(), groupId, input),
 
   changeQuestGroupStatus: (groupId: string, status: EntityStatus): Promise<void> =>
-    changeQuestGroupStatus(getDb(), groupId, status),
+    getAscendTransportMode() === 'cloud'
+      ? patchQuestGroupStatusCloud(groupId, status)
+      : changeQuestGroupStatus(getDb(), groupId, status),
 
   updateSettings: (input: UpdateProfileSettingsInput): Promise<SettingsUpdateOutcome> =>
-    updateProfileAndSettings(getDb(), input),
+    getAscendTransportMode() === 'cloud'
+      ? putProfileSettingsCloud(input)
+      : updateProfileAndSettings(getDb(), input),
 
   createCategory: (input: { name: string; color: string }): Promise<CategoryRecord> =>
-    createCategory(getDb(), input),
+    getAscendTransportMode() === 'cloud'
+      ? postCategoryCloud(input)
+      : createCategory(getDb(), input),
 
   updateCategory: (
     categoryId: string,
     patch: { name?: string; color?: string; status?: 'active' | 'archived' }
-  ): Promise<CategoryRecord> => updateCategory(getDb(), categoryId, patch),
+  ): Promise<CategoryRecord> =>
+    getAscendTransportMode() === 'cloud'
+      ? patchCategoryCloud(categoryId, patch)
+      : updateCategory(getDb(), categoryId, patch),
 
-  toggleRestDay: (dayKey: string): Promise<DailyRecord> => toggleRestDay(getDb(), dayKey),
+  toggleRestDay: (dayKey: string): Promise<DailyRecord> =>
+    getAscendTransportMode() === 'cloud'
+      ? postRestToggleCloud(dayKey)
+      : toggleRestDay(getDb(), dayKey),
 
   saveDailyReview: (input: SaveDailyReviewInput): Promise<DailyReviewRecord> =>
-    saveDailyReview(getDb(), input),
+    getAscendTransportMode() === 'cloud'
+      ? putDailyReviewCloud(input)
+      : saveDailyReview(getDb(), input),
 
   exportDatabaseJson: async (): Promise<{ bundle: AscendExportBundle; filename: string }> => {
-    const bundle = await buildExportBundle(getDb(), true);
+    const bundle =
+      getAscendTransportMode() === 'cloud'
+        ? await getExportBundleCloud()
+        : await buildExportBundle(getDb(), true);
     const snapshotDay = getCurrentAscensionDayKey();
     return {
       bundle,
-      filename: `ascend-v1-backup-${snapshotDay}.json`,
+      filename: `ascend-${getAscendTransportMode() === 'cloud' ? 'cloud' : 'v1'}-backup-${snapshotDay}.json`,
+    };
+  },
+
+  exportLocalIndexedDbBackup: async (): Promise<{
+    bundle: AscendExportBundle;
+    filename: string;
+  }> => {
+    const bundle = await buildExportBundle(getDb(), false);
+    const snapshotDay = getCurrentAscensionDayKey();
+    return {
+      bundle,
+      filename: `ascend-v1-local-backup-${snapshotDay}.json`,
     };
   },
 
@@ -303,8 +482,57 @@ export const ascendClient = {
 
   parseImportJson: (rawText: string): ParsedImportResult => parseAndValidateImportJson(rawText),
 
-  applyImport: (bundle: AscendExportBundle, mode: ImportMode): Promise<ImportExecutionResult> =>
-    applyValidatedImport(getDb(), bundle, mode),
+  applyImport: async (
+    bundle: AscendExportBundle,
+    mode: ImportMode
+  ): Promise<ImportExecutionResult> => {
+    if (getAscendTransportMode() === 'cloud') {
+      if (mode === 'replace') {
+        throw new Error(
+          'Cloud mode supports safe non-destructive merge imports only so existing synced history is protected.'
+        );
+      }
+      const res = await postAdoptLocalCloud(bundle, 'json-backup-merge');
+      return {
+        addedRecords: res.addedRecords,
+        skippedExisting: res.skippedExisting,
+      };
+    }
+    return applyValidatedImport(getDb(), bundle, mode);
+  },
 
-  resetAllData: (): Promise<void> => resetAllApplicationData(getDb()),
+  adoptLocalBundle: (
+    bundle: AscendExportBundle,
+    sourceLabel = 'local-browser-v1'
+  ): Promise<AdoptLocalApiResult> => postAdoptLocalCloud(bundle, sourceLabel),
+
+  resetAllData: async (): Promise<void> => {
+    if (getAscendTransportMode() === 'cloud') {
+      throw new Error(
+        'Cloud history reset cannot be triggered directly from the client UI. Export a backup first or manage the Postgres database via server CLI.'
+      );
+    }
+    return resetAllApplicationData(getDb());
+  },
+
+  // Expanded Cloud Complete Personal Edition APIs
+  createSkill: postSkillCloud,
+  updateSkillStatus: patchSkillStatusCloud,
+  linkSkillStageActivity: postSkillStageActivityCloud,
+  toggleSkillCustomTask: postSkillCustomTaskToggleCloud,
+  completeSkillStage: postSkillStageCompleteCloud,
+
+  startDungeon: postDungeonStartCloud,
+  advanceDungeonCheckpoint: postDungeonCheckpointAdvanceCloud,
+  changeDungeonStatus: patchDungeonStatusCloud,
+
+  createReward: postRewardCreateCloud,
+  updateRewardStatus: patchRewardStatusCloud,
+
+  saveWeeklyReview: putWeeklyReviewCloud,
+
+  createReminder: postReminderCreateCloud,
+  updateReminder: patchReminderCloud,
+  deleteReminder: deleteReminderCloud,
+  recordReminderEvent: postReminderEventCloud,
 };

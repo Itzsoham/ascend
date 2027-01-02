@@ -14,10 +14,25 @@ interface HistoryPageProps {
 }
 
 type EventCategoryFilter =
-  'all' | 'completions' | 'progression' | 'definitions' | 'reviews_settings' | 'data';
+  | 'all'
+  | 'completions'
+  | 'progression'
+  | 'skills'
+  | 'dungeons'
+  | 'achievements'
+  | 'rewards'
+  | 'definitions'
+  | 'reviews_settings'
+  | 'data';
 
 function matchesCategoryFilter(ev: ActivityEventRecord, filter: EventCategoryFilter): boolean {
   if (filter === 'all') return true;
+  if (filter === 'skills') return ev.type.startsWith('skill.');
+  if (filter === 'dungeons') return ev.type.startsWith('dungeon.');
+  if (filter === 'achievements') {
+    return ev.type.startsWith('achievement.') || ev.type.startsWith('milestone.');
+  }
+  if (filter === 'rewards') return ev.type.startsWith('reward.');
   if (filter === 'completions') {
     return (
       ev.type === 'habit.completed' ||
@@ -55,9 +70,11 @@ function matchesCategoryFilter(ev: ActivityEventRecord, filter: EventCategoryFil
   if (filter === 'reviews_settings') {
     return (
       ev.type === 'daily_review.saved' ||
+      ev.type === 'weekly_review.saved' ||
       ev.type === 'daily.rest_toggled' ||
       ev.type === 'settings.updated' ||
-      ev.type === 'journey.started'
+      ev.type === 'journey.started' ||
+      ev.type.startsWith('reminder.')
     );
   }
   return ev.type === 'data.migrated' || ev.type === 'data.imported' || ev.type === 'data.exported';
@@ -145,10 +162,14 @@ export function HistoryPage({ snapshot }: HistoryPageProps) {
               className="min-h-9 h-9 w-48 text-xs"
             >
               <option value="all">All Event Types</option>
-              <option value="completions">Completions &amp; Reversals</option>
+              <option value="completions">Activities &amp; Completions</option>
               <option value="progression">XP, Levels &amp; Ranks</option>
+              <option value="skills">Skills &amp; Stages</option>
+              <option value="dungeons">Dungeons &amp; Challenges</option>
+              <option value="achievements">Achievements &amp; Milestones</option>
+              <option value="rewards">Personal Rewards</option>
               <option value="definitions">Habits, Quests &amp; Categories</option>
-              <option value="reviews_settings">Reviews, Rest &amp; Settings</option>
+              <option value="reviews_settings">Reviews, Reminders &amp; Settings</option>
               <option value="data">Migration &amp; Backups</option>
             </Select>
           )}

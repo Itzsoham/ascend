@@ -71,6 +71,38 @@ export function formatEventSummary(ev: ActivityEventRecord): string {
       return `Imported backup (${String(data.addedRecords ?? 0)} records added)`;
     case 'data.exported':
       return 'Exported V1 JSON backup';
+    case 'skill.created':
+      return `Started skill path "${String(data.name ?? '')}"`;
+    case 'skill.status_changed':
+      return `Marked skill "${String(data.name ?? '')}" ${String(data.toStatus ?? '')}`;
+    case 'skill.stage_completed':
+      return `Completed skill stage "${String(data.stageTitle ?? '')}" (+${String(data.bonusXp ?? 0)} XP)`;
+    case 'skill.stage_unlocked':
+      return `Unlocked skill stage "${String(data.stageTitle ?? '')}"`;
+    case 'dungeon.started':
+      return `Entered dungeon "${String(data.name ?? '')}"`;
+    case 'dungeon.checkpoint_completed':
+      return `Updated dungeon checkpoint "${String(data.checkpointTitle ?? '')}"`;
+    case 'dungeon.completed':
+      return `Cleared dungeon "${String(data.name ?? '')}" (+${String(data.xpAwarded ?? 0)} XP)`;
+    case 'dungeon.status_changed':
+      return `Marked dungeon "${String(data.name ?? '')}" ${String(data.toStatus ?? '')}`;
+    case 'achievement.unlocked':
+      return `Unlocked achievement "${String(data.name ?? '')}"`;
+    case 'achievement.revoked':
+      return `Revoked achievement "${String(data.name ?? '')}" after ledger correction`;
+    case 'milestone.reached':
+      return `Reached milestone "${String(data.name ?? '')}"`;
+    case 'reward.created':
+      return `Added personal reward "${String(data.name ?? '')}"`;
+    case 'reward.unlocked':
+      return `Unlocked personal reward "${String(data.name ?? '')}"`;
+    case 'reward.redeemed':
+      return `Redeemed personal reward "${String(data.name ?? '')}"`;
+    case 'weekly_review.saved':
+      return `Saved weekly review (${String(data.weekStartDayKey ?? '')})`;
+    case 'reminder.created':
+      return `Configured reminder "${String(data.title ?? '')}"`;
     default:
       return ev.type;
   }

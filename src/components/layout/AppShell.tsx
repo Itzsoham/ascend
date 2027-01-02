@@ -2,19 +2,27 @@ import { type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Activity,
+  Award,
   BarChart3,
+  BookOpen,
   CalendarDays,
   CheckSquare,
   Flame,
+  Gift,
+  Layers,
   LayoutDashboard,
+  LogOut,
   Menu,
   Settings,
+  Shield,
   Swords,
   X,
 } from 'lucide-react';
 
 import type { AscendSnapshot } from '@/data/repositories/ascendClient';
 import { getJourneyDayNumber } from '@/domain/dates/ascendDates';
+import { PwaInstallButton } from '@/features/sync/PwaInstallControl';
+import { SyncStatusControl } from '@/features/sync/SyncStatusControl';
 import { useUiStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -25,18 +33,26 @@ const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/habits', label: 'Habits', icon: CheckSquare, end: false },
   { to: '/quests', label: 'Quests', icon: Swords, end: false },
+  { to: '/skills', label: 'Skills', icon: Layers, end: false },
+  { to: '/dungeons', label: 'Dungeons', icon: Shield, end: false },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, end: false },
   { to: '/progress', label: 'Progress', icon: BarChart3, end: false },
-  { to: '/history', label: 'History', icon: Activity, end: false },
+  { to: '/achievements', label: 'Achievements', icon: Award, end: false },
+  { to: '/rewards', label: 'Rewards', icon: Gift, end: false },
+  { to: '/reviews', label: 'Reviews', icon: BookOpen, end: false },
+  { to: '/history', label: 'Timeline', icon: Activity, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ] as const;
 
 interface AppShellProps {
   snapshot: AscendSnapshot;
+  isCloudMode?: boolean;
+  onSignOut?: () => void | Promise<void>;
+  topBanner?: ReactNode;
   children: ReactNode;
 }
 
-export function AppShell({ snapshot, children }: AppShellProps) {
+export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children }: AppShellProps) {
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
 
@@ -114,9 +130,28 @@ export function AppShell({ snapshot, children }: AppShellProps) {
       {mobileNavOpen && (
         <div
           id="mobile-nav-drawer"
-          className="border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3 lg:hidden"
+          className="border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3 space-y-3 lg:hidden"
         >
           <nav aria-label="Mobile navigation">{renderNavLinks(() => setMobileNavOpen(false))}</nav>
+          {isCloudMode && onSignOut && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+              <SyncStatusControl />
+              <div className="flex items-center gap-2">
+                <PwaInstallButton />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    void onSignOut();
+                  }}
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign out
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -164,11 +199,34 @@ export function AppShell({ snapshot, children }: AppShellProps) {
             </div>
 
             <nav aria-label="Primary navigation">{renderNavLinks()}</nav>
+
+            {isCloudMode && (
+              <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SyncStatusControl />
+                  <PwaInstallButton />
+                </div>
+                {onSignOut && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full justify-start"
+                    onClick={() => void onSignOut()}
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sign out
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </aside>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-5xl space-y-6">{children}</div>
+          <div className="mx-auto max-w-5xl space-y-6">
+            {topBanner}
+            {children}
+          </div>
         </main>
       </div>
     </div>

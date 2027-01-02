@@ -517,6 +517,59 @@ export function ProgressPage({ snapshot }: ProgressPageProps) {
           })}
         </div>
       </section>
+
+      {/* Consolidated Character Profile Summary (Section 31) */}
+      <section
+        className="ascend-panel p-5 space-y-4"
+        aria-labelledby="profile-consolidated-heading"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="profile-consolidated-heading"
+            className="text-base font-semibold text-[var(--text-primary)]"
+          >
+            Character Profile Overview
+          </h2>
+          {snapshot.profile?.avatarAccent && (
+            <span
+              className="inline-block h-3.5 w-3.5 rounded-full border border-[var(--border-strong)]"
+              style={{ backgroundColor: snapshot.profile.avatarAccent }}
+              aria-hidden="true"
+            />
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+          <div className="ascend-panel-elevated p-3 space-y-1">
+            <div className="text-[var(--text-muted)]">Active Skills</div>
+            <div className="font-mono-tabular text-base font-bold text-[var(--text-primary)]">
+              {(snapshot.skills ?? []).filter((s) => s.status === 'active').length} active /{' '}
+              {(snapshot.skills ?? []).length} total
+            </div>
+          </div>
+          <div className="ascend-panel-elevated p-3 space-y-1">
+            <div className="text-[var(--text-muted)]">Dungeons Cleared</div>
+            <div className="font-mono-tabular text-base font-bold text-[var(--text-primary)]">
+              {(snapshot.dungeonInstances ?? []).filter((d) => d.status === 'completed').length}{' '}
+              cleared
+            </div>
+          </div>
+          <div className="ascend-panel-elevated p-3 space-y-1">
+            <div className="text-[var(--text-muted)]">Achievements</div>
+            <div className="font-mono-tabular text-base font-bold text-[var(--text-primary)]">
+              {(snapshot.achievementUnlocks ?? []).filter((u) => u.status === 'unlocked').length} /{' '}
+              {(snapshot.achievements ?? []).length}
+            </div>
+          </div>
+          <div className="ascend-panel-elevated p-3 space-y-1">
+            <div className="text-[var(--text-muted)]">Rewards Redeemed</div>
+            <div className="font-mono-tabular text-base font-bold text-[var(--text-primary)]">
+              {(snapshot.rewards ?? []).filter((r) => r.status === 'redeemed').length} /{' '}
+              {(snapshot.rewards ?? []).length}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

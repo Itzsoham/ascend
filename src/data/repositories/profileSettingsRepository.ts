@@ -1,13 +1,16 @@
 import { getCurrentAscensionDayKey } from '@/domain/dates/ascendDates';
 import { EVENT_SCHEMA_VERSION } from '@/domain/progression/progressionConfig';
 import type {
+  AccountabilityMode,
   ActivityEventRecord,
+  ActivityManagementMode,
   CategoryRecord,
   DailyRecord,
   DailyReviewRecord,
   QualifyingDayRule,
   SettingsRecord,
   ThemePreference,
+  WeeklyReviewMode,
 } from '@/domain/types';
 import { generateUuid, nowIsoUtc } from '@/lib/utils';
 import type { AscendDatabase } from '../db/schema';
@@ -16,12 +19,17 @@ import { getActiveSettings, getSafeBoundary } from './internalSync';
 
 export interface UpdateProfileSettingsInput {
   displayName: string;
+  avatarAccent?: string;
   timezone: string;
   dayBoundaryTime: string;
   qualifyingDayRule: QualifyingDayRule;
   qualifyingMinXp: number;
   theme: ThemePreference;
   soundEnabled: boolean;
+  activityManagementMode?: ActivityManagementMode;
+  accountabilityMode?: AccountabilityMode;
+  weeklyReviewMode?: WeeklyReviewMode;
+  focusDomains?: string[];
 }
 
 export interface SettingsUpdateOutcome {
@@ -47,7 +55,12 @@ export async function updateProfileAndSettings(
       await db.profiles.put({
         ...profile,
         displayName: input.displayName.trim(),
+        avatarAccent: input.avatarAccent ?? profile.avatarAccent,
         timezone: input.timezone,
+        activityManagementMode: input.activityManagementMode ?? profile.activityManagementMode,
+        accountabilityMode: input.accountabilityMode ?? profile.accountabilityMode,
+        weeklyReviewMode: input.weeklyReviewMode ?? profile.weeklyReviewMode,
+        focusDomains: input.focusDomains ?? profile.focusDomains,
         updatedAt: now,
       });
     }

@@ -248,11 +248,18 @@ export const LegacyKhataDatabaseSchema = z.object({
 export const ProfileRecordSchema = z.object({
   id: z.string().min(1),
   displayName: z.string(),
+  avatarAccent: z.string().optional(),
   createdAt: z.string().min(1),
   journeyStartAt: z.string().min(1),
   journeyStartDate: DayKeySchema,
   timezone: TimezoneSchema,
   createdWithAppVersion: z.string(),
+  onboardingCompleted: z.boolean().optional(),
+  activityManagementMode: z.enum(['manual', 'hybrid', 'automatic']).optional(),
+  accountabilityMode: z.enum(['gentle', 'balanced', 'strict']).optional(),
+  weeklyReviewMode: z.enum(['automatic', 'manual', 'both']).optional(),
+  focusDomains: z.array(z.string()).optional(),
+  version: z.number().int().min(1).optional(),
   updatedAt: z.string().min(1),
 });
 
@@ -264,6 +271,7 @@ export const SettingsRecordSchema = z.object({
   qualifyingMinXp: z.number().int().min(1),
   theme: ThemePreferenceSchema,
   soundEnabled: z.boolean(),
+  version: z.number().int().min(1).optional(),
   updatedAt: z.string().min(1),
 });
 
@@ -274,6 +282,7 @@ export const CategoryRecordSchema = z.object({
   isDefault: z.boolean(),
   status: z.enum(['active', 'archived']),
   sortOrder: z.number().int(),
+  version: z.number().int().min(1).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -305,6 +314,7 @@ export const HabitRecordSchema = z.object({
   startDate: DayKeySchema,
   endDate: DayKeySchema.nullable(),
   legacySource: z.string().nullable().optional(),
+  version: z.number().int().min(1).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -350,6 +360,7 @@ export const QuestRecordSchema = z.object({
     })
     .nullable(),
   status: QuestStatusSchema,
+  version: z.number().int().min(1).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -408,6 +419,7 @@ export const QuestGroupRecordSchema = z.object({
   categoryId: z.string().min(1),
   bonusXp: z.number().int().min(0),
   status: EntityStatusSchema,
+  version: z.number().int().min(1).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -440,6 +452,9 @@ export const XpTransactionRecordSchema = z.object({
     'habit_completion',
     'quest_completion',
     'quest_group_bonus',
+    'skill_stage_bonus',
+    'dungeon_completion',
+    'achievement_bonus',
     'reversal',
     'legacy_migration',
   ]),
@@ -461,6 +476,9 @@ export const AttributeTransactionRecordSchema = z.object({
     'habit_completion',
     'quest_completion',
     'quest_group_bonus',
+    'skill_stage_bonus',
+    'dungeon_completion',
+    'achievement_bonus',
     'reversal',
     'legacy_migration',
   ]),
@@ -513,6 +531,7 @@ export const DailyReviewRecordSchema = z.object({
   tomorrowFocus: z.string(),
   mood: z.string(),
   energy: z.string(),
+  version: z.number().int().min(1).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });

@@ -15,11 +15,28 @@ import {
 import { toast } from 'sonner';
 import type { z } from 'zod';
 
-import { ascendClient, type AscendSnapshot } from '@/data/repositories/ascendClient';
+import {
+  ascendClient,
+  getAscendTransportMode,
+  type AscendSnapshot,
+} from '@/data/repositories/ascendClient';
+import { LocalAdoptionPanel } from '@/features/migration/LocalAdoptionPanel';
+import {
+  inspectLocalBrowserData,
+  type LocalBrowserDataSummary,
+} from '@/features/migration/localAdoption';
+import { invalidateCloudSnapshot } from '@/lib/queryClient';
 import type { LegacyStorageInspection } from '@/data/db/migrations/legacyKhataMigration';
 import type { ImportMode, ParsedImportResult } from '@/data/import/importService';
 import { getSupportedTimezones } from '@/domain/dates/ascendDates';
-import type { CategoryRecord } from '@/domain/types';
+import { AVATAR_ACCENT_PRESETS, FOCUS_DOMAIN_PRESETS } from '@/domain/rules/expandedRules';
+import type {
+  AccountabilityMode,
+  ActivityManagementMode,
+  CategoryRecord,
+  WeeklyReviewMode,
+} from '@/domain/types';
+import { RemindersSection } from './RemindersSection';
 import { CategoryFormSchema, SettingsFormSchema } from '@/domain/validation/schemas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,9 +60,25 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({ snapshot }: SettingsPageProps) {
+  const isCloudMode = getAscendTransportMode() === 'cloud';
   const timezones = getSupportedTimezones();
   const [legacyInfo, setLegacyInfo] = useState<LegacyStorageInspection | null>(null);
+  const [localSummary, setLocalSummary] = useState<LocalBrowserDataSummary | null>(null);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+
+  const [activityMode, setActivityMode] = useState<ActivityManagementMode>(
+    snapshot.profile?.activityManagementMode ?? 'manual'
+  );
+  const [accountabilityMode, setAccountabilityMode] = useState<AccountabilityMode>(
+    snapshot.profile?.accountabilityMode ?? 'balanced'
+  );
+  const [weeklyReviewMode, setWeeklyReviewMode] = useState<WeeklyReviewMode>(
+    snapshot.profile?.weeklyReviewMode ?? 'both'
+  );
+  const [avatarAccent, setAvatarAccent] = useState<string>(
+    snapshot.profile?.avatarAccent ?? '#38bdf8'
+  );
+  const [focusDomains, setFocusDomains] = useState<string[]>(snapshot.profile?.focusDomains ?? []);
 
   // Import state
   const [importPreview, setImportPreview] = useState<ParsedImportResult | null>(null);
@@ -99,11 +132,19 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
       theme: snapshot.settings.theme,
       soundEnabled: snapshot.settings.soundEnabled,
     });
+    setActivityMode(snapshot.profile?.activityManagementMode ?? 'manual');
+    setAccountabilityMode(snapshot.profile?.accountabilityMode ?? 'balanced');
+    setWeeklyReviewMode(snapshot.profile?.weeklyReviewMode ?? 'both');
+    setAvatarAccent(snapshot.profile?.avatarAccent ?? '#38bdf8');
+    setFocusDomains(snapshot.profile?.focusDomains ?? []);
   }, [snapshot.profile, snapshot.settings, reset]);
 
   useEffect(() => {
     void ascendClient.inspectLegacyStorage().then(setLegacyInfo);
-  }, [snapshot.migrationArchives.length]);
+    if (isCloudMode) {
+      void inspectLocalBrowserData().then(setLocalSummary);
+    }
+  }, [snapshot.migrationArchives.length, isCloudMode]);
 
   const watchedTimezone = watch('timezone');
   const watchedBoundary = watch('dayBoundaryTime');
@@ -116,7 +157,14 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
 
   const onSaveSettings = async (values: SettingsFormValues) => {
     try {
-      const outcome = await ascendClient.updateSettings(values);
+      const outcome = await ascendClient.updateSettings({
+        ...values,
+        avatarAccent,
+        activityManagementMode: activityMode,
+        accountabilityMode,
+        weeklyReviewMode,
+        focusDomains,
+      });
       if (outcome.boundaryOrTimezoneChanged) {
         toast.info(
           'Settings updated. Future records will use the new timezone/boundary; historical day keys were preserved.'
@@ -321,6 +369,97 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
             </div>
           )}
 
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-2 border-t border-[var(--border-subtle)]">
+            <div className="space-y-1.5">
+              <Label htmlFor="set-activity-mode">Activity Management Mode</Label>
+              <Select
+                id="set-activity-mode"
+                value={activityMode}
+                onChange={(e) => setActivityMode(e.target.value as ActivityManagementMode)}
+              >
+                <option value="manual">Manual — full direct control</option>
+                <option value="hybrid">Hybrid — curated starter suggestions</option>
+                <option value="automatic">Automatic — template proposals for approval</option>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="set-accountability-mode">Accountability Tone</Label>
+              <Select
+                id="set-accountability-mode"
+                value={accountabilityMode}
+                onChange={(e) => setAccountabilityMode(e.target.value as AccountabilityMode)}
+              >
+                <option value="gentle">Gentle — recovery focus</option>
+                <option value="balanced">Balanced — clear context</option>
+                <option value="strict">Strict — direct feedback (never penalizes XP)</option>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="set-weekly-review-mode">Weekly Review Mode</Label>
+              <Select
+                id="set-weekly-review-mode"
+                value={weeklyReviewMode}
+                onChange={(e) => setWeeklyReviewMode(e.target.value as WeeklyReviewMode)}
+              >
+                <option value="both">Insights + Reflection</option>
+                <option value="automatic">Automatic Insights Only</option>
+                <option value="manual">Manual Reflection Only</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2">
+            <Label>Profile Accent &amp; Focus Domains</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              {AVATAR_ACCENT_PRESETS.map((preset) => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  aria-pressed={avatarAccent === preset.value}
+                  onClick={() => setAvatarAccent(preset.value)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs cursor-pointer ${
+                    avatarAccent === preset.value
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: preset.value }}
+                    aria-hidden="true"
+                  />
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {FOCUS_DOMAIN_PRESETS.map((domain) => {
+                const selected = focusDomains.includes(domain);
+                return (
+                  <button
+                    key={domain}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setFocusDomains((prev) =>
+                        prev.includes(domain) ? prev.filter((d) => d !== domain) : [...prev, domain]
+                      )
+                    }
+                    className={`rounded-md border px-2.5 py-1 text-xs cursor-pointer ${
+                      selected
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)] font-medium'
+                        : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {domain}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
             <div className="flex items-center gap-3">
               <Switch
@@ -488,6 +627,21 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
         )}
       </section>
 
+      {/* Reminders & Notifications */}
+      <RemindersSection snapshot={snapshot} />
+
+      {/* Cloud Adoption & Local V1 Import */}
+      {isCloudMode && (
+        <LocalAdoptionPanel
+          localSummary={localSummary}
+          allowDismiss={false}
+          onAdopted={() => {
+            void inspectLocalBrowserData().then(setLocalSummary);
+            void invalidateCloudSnapshot();
+          }}
+        />
+      )}
+
       {/* Legacy KHATA Inspector */}
       {legacyInfo?.found && (
         <section className="ascend-panel p-5 space-y-3" aria-labelledby="settings-legacy-heading">
@@ -537,25 +691,27 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
       )}
 
       {/* Danger Zone */}
-      <section
-        className="ascend-panel p-5 space-y-3 border-[var(--status-danger)]"
-        aria-labelledby="settings-reset-heading"
-      >
-        <h2
-          id="settings-reset-heading"
-          className="text-base font-semibold text-[var(--status-danger)]"
+      {!isCloudMode && (
+        <section
+          className="ascend-panel p-5 space-y-3 border-[var(--status-danger)]"
+          aria-labelledby="settings-reset-heading"
         >
-          Reset Local Application Data
-        </h2>
-        <p className="text-xs text-[var(--text-secondary)]">
-          Permanently deletes your local IndexedDB profile, habits, quests, XP ledger, reviews, and
-          history. This cannot be undone unless you exported a backup first.
-        </p>
-        <Button variant="danger" size="sm" onClick={() => setResetDialogOpen(true)}>
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-          Reset All Local Data
-        </Button>
-      </section>
+          <h2
+            id="settings-reset-heading"
+            className="text-base font-semibold text-[var(--status-danger)]"
+          >
+            Reset Local Application Data
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Permanently deletes your local IndexedDB profile, habits, quests, XP ledger, reviews,
+            and history. This cannot be undone unless you exported a backup first.
+          </p>
+          <Button variant="danger" size="sm" onClick={() => setResetDialogOpen(true)}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Reset All Local Data
+          </Button>
+        </section>
+      )}
 
       {/* Import Preview Modal */}
       <Dialog
@@ -607,9 +763,11 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
                   <option value="merge">
                     Safe Merge — add missing IDs only (never overwrites current data)
                   </option>
-                  <option value="replace">
-                    Replace Local Database — clear current data and restore backup
-                  </option>
+                  {!isCloudMode && (
+                    <option value="replace">
+                      Replace Local Database — clear current data and restore backup
+                    </option>
+                  )}
                 </Select>
               </div>
             </div>

@@ -9,12 +9,15 @@ import {
 } from '@/domain/progression/progressionConfig';
 import { getCurrentAscensionDayKey } from '@/domain/dates/ascendDates';
 import type {
+  AccountabilityMode,
   ActivityEventRecord,
+  ActivityManagementMode,
   AttributeRecord,
   CategoryRecord,
   ProfileRecord,
   SettingsRecord,
   ThemePreference,
+  WeeklyReviewMode,
 } from '@/domain/types';
 import { generateUuid, nowIsoUtc } from '@/lib/utils';
 import type { AscendDatabase } from './schema';
@@ -84,10 +87,15 @@ export async function ensureBaseDefaults(db: AscendDatabase): Promise<void> {
 
 export interface InitializeJourneyInput {
   displayName: string;
+  avatarAccent?: string;
   timezone: string;
   dayBoundaryTime: string;
   theme: ThemePreference;
   preservedJourneyStartDate?: string | null;
+  activityManagementMode?: ActivityManagementMode;
+  accountabilityMode?: AccountabilityMode;
+  weeklyReviewMode?: WeeklyReviewMode;
+  focusDomains?: string[];
 }
 
 export async function initializeJourneyProfile(
@@ -101,11 +109,17 @@ export async function initializeJourneyProfile(
   const profile: ProfileRecord = {
     id: generateUuid(),
     displayName: input.displayName.trim(),
+    avatarAccent: input.avatarAccent ?? '#38bdf8',
     createdAt: now,
     journeyStartAt: now,
     journeyStartDate,
     timezone: input.timezone,
     createdWithAppVersion: APP_VERSION,
+    onboardingCompleted: true,
+    activityManagementMode: input.activityManagementMode ?? 'manual',
+    accountabilityMode: input.accountabilityMode ?? 'balanced',
+    weeklyReviewMode: input.weeklyReviewMode ?? 'both',
+    focusDomains: input.focusDomains ?? [],
     updatedAt: now,
   };
 

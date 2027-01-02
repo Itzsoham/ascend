@@ -1,0 +1,742 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Better Auth Core Models
+// ============================================================================
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  profile              Profile?
+  settings             Settings?
+  processedActions     ProcessedAction[]
+  categories           Category[]
+  attributeStates      AttributeState[]
+  attributeTxs         AttributeTransaction[]
+  habits               Habit[]
+  habitCompletions     HabitCompletion[]
+  quests               Quest[]
+  questChecklistItems  QuestChecklistItem[]
+  questDailyChecklists QuestDailyChecklistProgress[]
+  questCompletions     QuestCompletion[]
+  questGroups          QuestGroup[]
+  questGroupItems      QuestGroupItem[]
+  questGroupAwards     QuestGroupBonusAward[]
+  xpTransactions       XpTransaction[]
+  activityEvents       ActivityEvent[]
+  dailyRecords         DailyRecord[]
+  dailyReviews         DailyReview[]
+  weeklyReviews        WeeklyReview[]
+  migrationArchives    MigrationArchive[]
+  skills               Skill[]
+  skillStages          SkillStage[]
+  skillStageActivities SkillStageActivity[]
+  skillStageProgress   SkillStageProgress[]
+  dungeonTemplates     DungeonTemplate[]
+  dungeonInstances     DungeonInstance[]
+  dungeonCheckpoints   DungeonCheckpoint[]
+  dungeonActivityLinks DungeonActivityLink[]
+  achievements         Achievement[]
+  achievementUnlocks   AchievementUnlock[]
+  milestones           Milestone[]
+  rewards              Reward[]
+  reminders            Reminder[]
+  notificationEvents   NotificationEvent[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+}
+
+// ============================================================================
+// Sync Idempotency & Owner Profile / Settings
+// ============================================================================
+
+model ProcessedAction {
+  id              String   @id
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actionId        String
+  operation       String
+  resultReference String
+  resultPayload   Json?
+  processedAt     DateTime @default(now())
+
+  @@unique([userId, actionId])
+  @@index([userId, processedAt])
+}
+
+model Profile {
+  id                     String   @id
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName            String   @default("")
+  avatarAccent           String   @default("#38bdf8")
+  journeyStartAt         String
+  journeyStartDate       String
+  timezone               String   @default("Asia/Kolkata")
+  createdWithAppVersion  String   @default("1.0.0")
+  onboardingCompleted    Boolean  @default(false)
+  activityManagementMode String   @default("manual") // manual | hybrid | automatic
+  accountabilityMode     String   @default("balanced") // gentle | balanced | strict
+  weeklyReviewMode       String   @default("both") // automatic | manual | both
+  focusDomains           Json     @default("[]")
+  version                Int      @default(1)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model Settings {
+  id                String   @id
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timezone          String   @default("Asia/Kolkata")
+  dayBoundaryTime   String   @default("04:00")
+  qualifyingDayRule String   @default("at_least_one_completion")
+  qualifyingMinXp   Int      @default(20)
+  theme             String   @default("dark")
+  soundEnabled      Boolean  @default(false)
+  version           Int      @default(1)
+  updatedAt         DateTime @updatedAt
+}
+
+// ============================================================================
+// Core Progression, Categories, Habits & Quests
+// ============================================================================
+
+model Category {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String
+  isDefault Boolean  @default(false)
+  status    String   @default("active")
+  sortOrder Int      @default(0)
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model AttributeState {
+  id           String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code         String // STR, VIT, INT, DIS, CRT, SOC, WIS
+  name         String
+  description  String
+  currentXp    Int      @default(0)
+  currentLevel Int      @default(1)
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, code])
+}
+
+model AttributeTransaction {
+  id                      String   @id
+  userId                  String
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attributeCode           String
+  amount                  Int
+  reason                  String
+  sourceType              String
+  sourceId                String
+  xpTransactionId         String
+  occurredAt              String?
+  exactTimeKnown          Boolean  @default(true)
+  recordedAt              String
+  serverReceivedAt        DateTime @default(now())
+  ascensionDayKey         String
+  reversalOfTransactionId String?
+  isReversal              Boolean  @default(false)
+
+  @@index([userId, attributeCode])
+  @@index([userId, xpTransactionId])
+  @@index([userId, ascensionDayKey])
+}
+
+model Habit {
+  id                     String   @id
+  userId                 String
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                   String
+  description            String   @default("")
+  categoryId             String
+  trackingType           String
+  targetValue            Float    @default(1)
+  targetUnit             String   @default("check-in")
+  frequencyConfig        Json
+  difficulty             String
+  xpReward               Int
+  primaryAttributeCode   String
+  secondaryAttributeCode String?
+  status                 String   @default("active")
+  startDate              String
+  endDate                String?
+  legacySource           String?
+  version                Int      @default(1)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([userId, categoryId])
+}
+
+model HabitCompletion {
+  id                         String   @id
+  userId                     String
+  user                       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habitId                    String
+  habitNameSnapshot          String
+  categoryIdSnapshot         String
+  primaryAttributeSnapshot   String
+  secondaryAttributeSnapshot String?
+  xpAwardedSnapshot          Int
+  occurredAt                 String?
+  exactTimeKnown             Boolean  @default(true)
+  recordedAt                 String
+  serverReceivedAt           DateTime @default(now())
+  ascensionDayKey            String
+  timezone                   String
+  value                      Float
+  unitSnapshot               String
+  note                       String   @default("")
+  status                     String   @default("valid")
+  reversedByEventId          String?
+  xpTransactionId            String
+  legacyMetadata             Json?
+
+  @@index([userId, habitId, ascensionDayKey])
+  @@index([userId, ascensionDayKey, status])
+}
+
+model Quest {
+  id                     String   @id
+  userId                 String
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                  String
+  description            String   @default("")
+  type                   String // daily | goal
+  categoryId             String
+  difficulty             String
+  xpReward               Int
+  primaryAttributeCode   String
+  secondaryAttributeCode String?
+  dueDate                String?
+  recurrenceConfig       Json?
+  attachmentMeta         Json?
+  status                 String   @default("active")
+  version                Int      @default(1)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([userId, status, type])
+  @@index([userId, categoryId])
+}
+
+model QuestChecklistItem {
+  id          String  @id
+  userId      String
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId     String
+  title       String
+  sortOrder   Int
+  isRequired  Boolean @default(true)
+  completedAt String?
+
+  @@index([userId, questId])
+}
+
+model QuestDailyChecklistProgress {
+  id              String   @id
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId         String
+  ascensionDayKey String
+  checkedItemIds  Json
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, questId, ascensionDayKey])
+}
+
+model QuestCompletion {
+  id                         String   @id
+  userId                     String
+  user                       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId                    String
+  questTitleSnapshot         String
+  questTypeSnapshot          String
+  categoryIdSnapshot         String
+  primaryAttributeSnapshot   String
+  secondaryAttributeSnapshot String?
+  xpAwardedSnapshot          Int
+  occurredAt                 String
+  exactTimeKnown             Boolean  @default(true)
+  recordedAt                 String
+  serverReceivedAt           DateTime @default(now())
+  ascensionDayKey            String
+  timezone                   String
+  note                       String   @default("")
+  checklistSnapshot          Json     @default("[]")
+  status                     String   @default("valid")
+  reversedByEventId          String?
+  xpTransactionId            String
+
+  @@index([userId, questId, ascensionDayKey])
+  @@index([userId, ascensionDayKey, status])
+}
+
+model QuestGroup {
+  id          String   @id
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("")
+  categoryId  String
+  bonusXp     Int      @default(0)
+  status      String   @default("active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model QuestGroupItem {
+  id        String @id
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId   String
+  questId   String
+  sortOrder Int
+
+  @@index([userId, groupId])
+  @@index([userId, questId])
+}
+
+model QuestGroupBonusAward {
+  id                String   @id
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId           String
+  occurrenceKey     String
+  ascensionDayKey   String
+  bonusXp           Int
+  status            String   @default("valid")
+  xpTransactionId   String
+  reversedByEventId String?
+  occurredAt        String
+  recordedAt        String
+  serverReceivedAt  DateTime @default(now())
+
+  @@index([userId, groupId, occurrenceKey, status])
+}
+
+model XpTransaction {
+  id                      String   @id
+  userId                  String
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount                  Int
+  reason                  String
+  sourceType              String
+  sourceId                String
+  occurredAt              String?
+  exactTimeKnown          Boolean  @default(true)
+  recordedAt              String
+  serverReceivedAt        DateTime @default(now())
+  ascensionDayKey         String
+  reversalOfTransactionId String?
+  isReversal              Boolean  @default(false)
+
+  @@index([userId, ascensionDayKey])
+  @@index([userId, reversalOfTransactionId])
+}
+
+model ActivityEvent {
+  id               String   @id
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type             String
+  entityType       String?
+  entityId         String?
+  occurredAt       String?
+  exactTimeKnown   Boolean  @default(true)
+  recordedAt       String
+  serverReceivedAt DateTime @default(now())
+  ascensionDayKey  String?
+  timezone         String
+  data             Json
+  schemaVersion    Int      @default(1)
+
+  @@index([userId, recordedAt])
+  @@index([userId, ascensionDayKey])
+  @@index([userId, type])
+}
+
+model DailyRecord {
+  id                  String   @id
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey              String
+  timezone            String
+  qualifiesForStreak  Boolean  @default(false)
+  xpEarned            Int      @default(0)
+  completedHabitCount Int      @default(0)
+  completedQuestCount Int      @default(0)
+  isRestDay           Boolean  @default(false)
+  reflection          String   @default("")
+  legacyMetadata      Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([userId, dayKey])
+}
+
+model DailyReview {
+  id               String   @id
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey           String
+  completedSummary String   @default("")
+  wentWell         String   @default("")
+  learned          String   @default("")
+  needsAttention   String   @default("")
+  tomorrowFocus    String   @default("")
+  mood             String   @default("")
+  energy           String   @default("")
+  version          Int      @default(1)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, dayKey])
+}
+
+model WeeklyReview {
+  id                 String   @id
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStartDayKey    String
+  weekEndDayKey      String
+  mode               String   @default("both")
+  calculatedSnapshot Json
+  wentWell           String   @default("")
+  progressOverlooked String   @default("")
+  learned            String   @default("")
+  difficulties       String   @default("")
+  needsAttention     String   @default("")
+  nextWeekFocus      String   @default("")
+  status             String   @default("draft") // draft | completed
+  version            Int      @default(1)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([userId, weekStartDayKey])
+}
+
+model MigrationArchive {
+  id            String   @id
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceKey     String
+  rawPayload    String
+  migratedAt    String
+  schemaVersion Int      @default(1)
+  summary       Json
+
+  @@unique([userId, sourceKey])
+}
+
+// ============================================================================
+// Expanded Personal Edition Systems (Skills, Dungeons, Achievements, Rewards)
+// ============================================================================
+
+model Skill {
+  id                     String   @id
+  userId                 String
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                   String
+  description            String   @default("")
+  icon                   String   @default("Sparkles")
+  categoryId             String
+  primaryAttributeCode   String
+  secondaryAttributeCode String?
+  currentLevel           Int      @default(1)
+  status                 String   @default("available") // locked | available | active | completed | paused
+  currentStageId         String?
+  notes                  String   @default("")
+  version                Int      @default(1)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model SkillStage {
+  id               String   @id
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId          String
+  title            String
+  description      String   @default("")
+  sortOrder        Int
+  unlockConfig     Json
+  completionConfig Json
+  milestoneBonusXp Int      @default(25)
+  status           String   @default("locked") // locked | active | completed
+  unlockedAt       String?
+  completedAt      String?
+  version          Int      @default(1)
+
+  @@index([userId, skillId, sortOrder])
+}
+
+model SkillStageActivity {
+  id           String  @id
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stageId      String
+  activityType String // habit | quest | custom_task
+  activityId   String
+  title        String  @default("")
+  isRequired   Boolean @default(true)
+  sortOrder    Int
+
+  @@index([userId, stageId])
+}
+
+model SkillStageProgress {
+  id           String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stageId      String
+  progressKey  String
+  currentValue Float    @default(0)
+  targetValue  Float    @default(1)
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, stageId, progressKey])
+}
+
+model DungeonTemplate {
+  id                 String   @id
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  description        String   @default("")
+  categoryId         String
+  difficulty         String
+  durationDays       Int      @default(7)
+  checkpointTemplate Json     @default("[]")
+  completionConfig   Json
+  safetyNotes        String   @default("")
+  isBuiltIn          Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model DungeonInstance {
+  id                       String   @id
+  userId                   String
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateId               String?
+  name                     String
+  description              String   @default("")
+  categoryId               String
+  difficulty               String
+  primaryAttributeCode     String   @default("DIS")
+  secondaryAttributeCode   String?
+  status                   String   @default("active") // active | paused | completed | failed | abandoned
+  abandonReason            String?
+  startAt                  String
+  targetEndAt              String
+  completedAt              String?
+  completionConfigSnapshot Json
+  xpReward                 Int      @default(50)
+  version                  Int      @default(1)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model DungeonCheckpoint {
+  id                String  @id
+  userId            String
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dungeonInstanceId String
+  title             String
+  description       String  @default("")
+  sortOrder         Int
+  completionConfig  Json
+  status            String  @default("pending") // pending | completed
+  completedAt       String?
+  version           Int     @default(1)
+
+  @@index([userId, dungeonInstanceId, sortOrder])
+}
+
+model DungeonActivityLink {
+  id                String  @id
+  userId            String
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dungeonInstanceId String
+  activityType      String // habit | quest
+  activityId        String
+  isRequired        Boolean @default(true)
+
+  @@index([userId, dungeonInstanceId])
+}
+
+model Achievement {
+  id           String  @id
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code         String
+  name         String
+  description  String
+  icon         String  @default("Award")
+  category     String
+  rarity       String  @default("Common") // Common | Rare | Epic | Legendary | Champion
+  unlockConfig Json
+  xpReward     Int     @default(0)
+  isBuiltIn    Boolean @default(true)
+
+  @@unique([userId, code])
+}
+
+model AchievementUnlock {
+  id               String  @id
+  userId           String
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId    String
+  unlockedAt       String
+  progressSnapshot Json
+  status           String  @default("unlocked") // unlocked | revoked
+  revokedAt        String?
+
+  @@index([userId, achievementId, status])
+}
+
+model Milestone {
+  id           String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code         String
+  name         String
+  description  String
+  unlockConfig Json
+  rewardId     String?
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, code])
+}
+
+model Reward {
+  id                String   @id
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  description       String   @default("")
+  icon              String   @default("Gift")
+  rarity            String   @default("Common")
+  estimatedCost     String?
+  status            String   @default("planned") // planned | unlocked | redeemed | archived
+  linkedMilestoneId String?
+  unlockedAt        String?
+  redeemedAt        String?
+  version           Int      @default(1)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model Reminder {
+  id              String   @id
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType      String // habit | quest | daily_review | weekly_review | streak_summary
+  entityId        String?
+  title           String
+  enabled         Boolean  @default(false)
+  time            String   @default("20:00")
+  timezone        String   @default("Asia/Kolkata")
+  repeatConfig    Json     @default("{}")
+  lastTriggeredAt String?
+  version         Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, enabled])
+}
+
+model NotificationEvent {
+  id           String  @id
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminderId   String
+  scheduledAt  String
+  triggeredAt  String?
+  status       String // triggered | dismissed | failed
+  errorMessage String?
+
+  @@index([userId, reminderId, scheduledAt])
+}

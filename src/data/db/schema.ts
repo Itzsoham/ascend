@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 
+import type { AscendSnapshot } from '@/data/repositories/ascendClient';
 import type {
   ActivityEventRecord,
   AttributeRecord,
@@ -19,10 +20,24 @@ import type {
   QuestGroupRecord,
   QuestRecord,
   SettingsRecord,
+  SyncQueueItemRecord,
   XpTransactionRecord,
 } from '@/domain/types';
 
 export const ASCEND_DB_NAME = 'ascend_v1_db';
+
+export interface CloudSnapshotCacheRecord {
+  key: 'bootstrap';
+  snapshot: AscendSnapshot;
+  updatedAt: string;
+}
+
+export interface SyncMetadataRecord {
+  key: 'state';
+  lastSyncedAt: string | null;
+  authRequired: boolean;
+  lastFlushError: string | null;
+}
 
 export class AscendDatabase extends Dexie {
   profiles!: Table<ProfileRecord, string>;
@@ -44,6 +59,11 @@ export class AscendDatabase extends Dexie {
   dailyRecords!: Table<DailyRecord, string>;
   dailyReviews!: Table<DailyReviewRecord, string>;
   migrationArchives!: Table<MigrationArchiveRecord, string>;
+
+  // Version 3: durable cloud cache, offline mutation outbox, and sync diagnostics metadata.
+  cloudCache!: Table<CloudSnapshotCacheRecord, string>;
+  syncQueue!: Table<SyncQueueItemRecord, string>;
+  syncMeta!: Table<SyncMetadataRecord, string>;
 
   constructor(dbName: string = ASCEND_DB_NAME) {
     super(dbName);
@@ -70,8 +90,8 @@ export class AscendDatabase extends Dexie {
       dailyReviews: 'id, &dayKey, updatedAt',
     });
 
-    // Version 2: adds daily quest checklist progress, quest group bonus tracking,
-    // attribute ledger transactions, and migration archive storage while preserving all v1 rows.
+    // Version 2: daily quest checklist progress, quest group bonus tracking,
+    // attribute ledger transactions, and migration archive storage.
     this.version(2)
       .stores({
         profiles: 'id, updatedAt',
@@ -121,6 +141,38 @@ export class AscendDatabase extends Dexie {
             }
           });
       });
+
+    // Version 3: adds cloud bootstrap cache, offline outbox queue, and sync metadata
+    // while leaving all existing V1 stores untouched.
+    this.version(3).stores({
+      profiles: 'id, updatedAt',
+      settings: 'id, updatedAt',
+      categories: 'id, status, sortOrder, isDefault',
+      attributes: 'id, &code',
+      habits: 'id, categoryId, status, primaryAttributeCode, startDate, updatedAt',
+      habitCompletions:
+        'id, habitId, ascensionDayKey, status, occurredAt, recordedAt, xpTransactionId, [habitId+ascensionDayKey]',
+      quests: 'id, type, categoryId, status, dueDate, primaryAttributeCode, updatedAt',
+      questChecklistItems: 'id, questId, sortOrder',
+      questDailyChecklistProgress: 'id, questId, ascensionDayKey, [questId+ascensionDayKey]',
+      questCompletions:
+        'id, questId, ascensionDayKey, status, occurredAt, recordedAt, xpTransactionId, [questId+ascensionDayKey]',
+      questGroups: 'id, categoryId, status, updatedAt',
+      questGroupItems: 'id, groupId, questId, sortOrder',
+      questGroupBonusAwards:
+        'id, groupId, occurrenceKey, status, ascensionDayKey, xpTransactionId, [groupId+occurrenceKey]',
+      xpTransactions:
+        'id, sourceType, sourceId, occurredAt, recordedAt, ascensionDayKey, reversalOfTransactionId, isReversal',
+      attributeTransactions:
+        'id, attributeCode, xpTransactionId, sourceType, sourceId, ascensionDayKey, reversalOfTransactionId, isReversal',
+      activityEvents: 'id, type, entityType, entityId, occurredAt, recordedAt, ascensionDayKey',
+      dailyRecords: 'id, &dayKey, qualifiesForStreak, isRestDay, updatedAt',
+      dailyReviews: 'id, &dayKey, updatedAt',
+      migrationArchives: 'id, sourceKey, migratedAt',
+      cloudCache: 'key, updatedAt',
+      syncQueue: 'actionId, operation, status, nextRetryAt, createdAt',
+      syncMeta: 'key',
+    });
   }
 }
 
