@@ -29,6 +29,9 @@ describe('ASCEND Theme Studio (Layout, Mode & Color Battle)', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/shortcut: alt \+ t/i)).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /shonen arcade · dark sidebar/i }));
+    expect(document.documentElement.dataset.design).toBe('shonen-darkbar');
+
     await user.click(screen.getByRole('button', { name: /cyber telemetry/i }));
     expect(document.documentElement.dataset.design).toBe('cyber');
 

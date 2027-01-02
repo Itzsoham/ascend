@@ -23,6 +23,7 @@ import type { AscendSnapshot } from '@/data/repositories/ascendClient';
 import { getJourneyDayNumber } from '@/domain/dates/ascendDates';
 import { PwaInstallButton } from '@/features/sync/PwaInstallControl';
 import { SyncStatusControl } from '@/features/sync/SyncStatusControl';
+import { useAppearance } from '@/features/theme/appearance';
 import { ThemeStudioControl } from '@/features/theme/ThemeStudioDialog';
 import { useUiStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils';
@@ -56,6 +57,8 @@ interface AppShellProps {
 export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children }: AppShellProps) {
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
+  const { design } = useAppearance();
+  const isFloatingCyberSidebar = design === 'cyber';
 
   const { profile, levelProgress, streaks, currentDayKey } = snapshot;
   const journeyDay = profile ? getJourneyDayNumber(currentDayKey, profile.journeyStartDate) : 1;
@@ -159,8 +162,20 @@ export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children
 
       <div className="mx-auto flex max-w-7xl">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--surface-panel)] lg:min-h-dvh">
-          <div className="flex flex-col gap-5 p-5 sticky top-0">
+        <aside
+          className={cn(
+            'ascend-sidebar hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col',
+            isFloatingCyberSidebar
+              ? 'ascend-panel lg:self-start lg:sticky lg:top-6 lg:mt-6 lg:ml-6'
+              : 'lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--surface-panel)] lg:min-h-dvh'
+          )}
+        >
+          <div
+            className={cn(
+              'flex flex-col gap-5',
+              isFloatingCyberSidebar ? 'p-1' : 'p-5 sticky top-0'
+            )}
+          >
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-display text-2xl font-bold tracking-wider text-[var(--text-primary)]">
@@ -204,24 +219,16 @@ export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children
 
             <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2.5">
               <ThemeStudioControl snapshot={snapshot} />
-              {isCloudMode && (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <SyncStatusControl />
-                    <PwaInstallButton />
-                  </div>
-                  {onSignOut && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="w-full justify-start"
-                      onClick={() => void onSignOut()}
-                    >
-                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                      Sign out
-                    </Button>
-                  )}
-                </>
+              {isCloudMode && onSignOut && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full justify-start"
+                  onClick={() => void onSignOut()}
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign out
+                </Button>
               )}
             </div>
           </div>
@@ -229,6 +236,12 @@ export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children
 
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-5xl space-y-6">
+            {isCloudMode && (
+              <div className="hidden lg:flex items-center justify-end gap-2">
+                <PwaInstallButton />
+                <SyncStatusControl />
+              </div>
+            )}
             {topBanner}
             {children}
           </div>

@@ -63,12 +63,14 @@ html[data-theme='light'] {
 /* ============================================================================
    DESIGN ARCHITECTURES: SHONEN ARCADE (default) · CYBER TELEMETRY · CLASSIC
    ============================================================================ */
-html[data-design='shonen'] {
+html[data-design='shonen'],
+html[data-design='shonen-darkbar'] {
   --font-ui: 'Chakra Petch', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
 }
 
-html[data-design='shonen'][data-theme='light'] {
+html[data-design='shonen'][data-theme='light'],
+html[data-design='shonen-darkbar'][data-theme='light'] {
   --surface-canvas: #f3f3f5;
   --surface-panel: #ffffff;
   --surface-elevated: #f7f7f9;
@@ -83,7 +85,8 @@ html[data-design='shonen'][data-theme='light'] {
   --scrollbar-thumb: #71717a;
 }
 
-html[data-design='shonen'][data-theme='dark'] {
+html[data-design='shonen'][data-theme='dark'],
+html[data-design='shonen-darkbar'][data-theme='dark'] {
   --surface-canvas: #09090b;
   --surface-panel: #121216;
   --surface-elevated: #19191f;
@@ -279,7 +282,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-html[data-design='shonen'][data-theme='light'] body {
+/* Persistent dark sidebar for Shonen Arcade · Dark Sidebar */
+html[data-design='shonen-darkbar'] .ascend-sidebar {
+  --surface-panel: #0c0c0f;
+  --surface-elevated: #16161b;
+  --surface-subtle: #141418;
+  --text-primary: #fafafa;
+  --text-secondary: #c4c4cc;
+  --text-muted: #a1a1aa;
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  background-color: var(--surface-panel);
+  color: var(--text-primary);
+}
+
+html[data-design='shonen'][data-theme='light'] body,
+html[data-design='shonen-darkbar'][data-theme='light'] body {
   background-image: repeating-linear-gradient(
     -45deg,
     transparent,
@@ -289,7 +306,8 @@ html[data-design='shonen'][data-theme='light'] body {
   );
 }
 
-html[data-design='shonen'][data-theme='dark'] body {
+html[data-design='shonen'][data-theme='dark'] body,
+html[data-design='shonen-darkbar'][data-theme='dark'] body {
   background-image: repeating-linear-gradient(
     -45deg,
     transparent,
@@ -375,7 +393,8 @@ dialog::backdrop {
 }
 
 /* Shonen Arcade panel framing across all pages */
-html[data-design='shonen'] .ascend-panel {
+html[data-design='shonen'] .ascend-panel,
+html[data-design='shonen-darkbar'] .ascend-panel {
   border-radius: 2px;
   border-width: 1.5px;
   padding-left: calc(1.25rem + 4px);
@@ -389,7 +408,8 @@ html[data-design='shonen'] .ascend-panel {
   );
 }
 
-html[data-design='shonen'] .ascend-panel::before {
+html[data-design='shonen'] .ascend-panel::before,
+html[data-design='shonen-darkbar'] .ascend-panel::before {
   content: '';
   position: absolute;
   inset-block: 0;
@@ -399,7 +419,8 @@ html[data-design='shonen'] .ascend-panel::before {
   pointer-events: none;
 }
 
-html[data-design='shonen'] .ascend-panel-elevated {
+html[data-design='shonen'] .ascend-panel-elevated,
+html[data-design='shonen-darkbar'] .ascend-panel-elevated {
   border-radius: 2px;
 }
 

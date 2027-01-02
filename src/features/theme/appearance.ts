@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type DesignLayout = 'shonen' | 'cyber' | 'classic';
+export type DesignLayout = 'shonen' | 'shonen-darkbar' | 'cyber' | 'classic';
 export type ColorPalette = 'crimson' | 'mint' | 'volt' | 'amethyst' | 'oxide' | 'cyan';
 
 export interface AppearanceState {
@@ -25,6 +25,11 @@ export const DESIGN_OPTIONS: ReadonlyArray<{
     id: 'shonen',
     label: 'Shonen Arcade',
     description: '45° angled panels, left accent stripe, Barlow Condensed + Chakra Petch.',
+  },
+  {
+    id: 'shonen-darkbar',
+    label: 'Shonen Arcade · Dark Sidebar',
+    description: 'Crisp light arcade workspace paired with a persistent dark ink sidebar.',
   },
   {
     id: 'cyber',
@@ -53,7 +58,7 @@ export const PALETTE_OPTIONS: ReadonlyArray<{
 ];
 
 function isValidDesign(val: string | null): val is DesignLayout {
-  return val === 'shonen' || val === 'cyber' || val === 'classic';
+  return val === 'shonen' || val === 'shonen-darkbar' || val === 'cyber' || val === 'classic';
 }
 
 function isValidPalette(val: string | null): val is ColorPalette {
