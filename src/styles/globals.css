@@ -7,46 +7,47 @@
 @import '@fontsource/jetbrains-mono/600.css';
 @import '@fontsource/jetbrains-mono/700.css';
 
+/* ============================================================================
+   BASE TOKENS (Classic ASCEND fallback + shared font/status defaults)
+   ============================================================================ */
 :root {
   color-scheme: dark light;
 
-  /* Core theme tokens adapting via light-dark() + explicit data-theme override */
-  --surface-canvas: light-dark(#f4f7fb, #070b14);
-  --surface-panel: light-dark(#ffffff, #0c1322);
-  --surface-elevated: light-dark(#eef3f9, #121c30);
-  --surface-subtle: light-dark(#e6edf6, #0a101d);
-  --surface-input: light-dark(#ffffff, #080e1a);
+  --surface-canvas: light-dark(#f3f3f5, #09090b);
+  --surface-panel: light-dark(#ffffff, #121216);
+  --surface-elevated: light-dark(#f7f7f9, #19191f);
+  --surface-subtle: light-dark(#ececef, #0e0e12);
+  --surface-input: light-dark(#ffffff, #0a0a0d);
 
-  --text-primary: light-dark(#0f172a, #eef4ff);
-  --text-secondary: light-dark(#334155, #a9bed8);
-  --text-muted: light-dark(#475569, #7d96b6);
+  --text-primary: light-dark(#09090b, #fafafa);
+  --text-secondary: light-dark(#3f3f46, #c4c4cc);
+  --text-muted: light-dark(#52525b, #91919d);
 
-  --border-subtle: light-dark(rgba(15, 23, 42, 0.14), rgba(148, 179, 214, 0.18));
-  --border-strong: light-dark(rgba(15, 23, 42, 0.28), rgba(56, 189, 248, 0.36));
+  --border-subtle: light-dark(rgba(24, 24, 27, 0.16), rgba(244, 244, 245, 0.14));
+  --border-strong: light-dark(rgba(225, 29, 72, 0.5), rgba(244, 63, 94, 0.45));
 
-  --accent-primary: light-dark(#0284c7, #38bdf8);
-  --accent-primary-hover: light-dark(#0369a1, #7dd3fc);
-  --accent-primary-contrast: light-dark(#ffffff, #04101f);
-  --accent-soft: light-dark(rgba(2, 132, 199, 0.11), rgba(56, 189, 248, 0.13));
+  --accent-primary: light-dark(#e11d48, #f43f5e);
+  --accent-primary-hover: light-dark(#be123c, #fb7185);
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: light-dark(rgba(225, 29, 72, 0.11), rgba(244, 63, 94, 0.15));
 
-  --status-success: light-dark(#047857, #34d399);
-  --status-success-bg: light-dark(rgba(4, 120, 87, 0.11), rgba(52, 211, 153, 0.14));
+  --status-success: light-dark(#15803d, #4ade80);
+  --status-success-bg: light-dark(rgba(21, 128, 61, 0.11), rgba(74, 222, 128, 0.14));
   --status-warn: light-dark(#b45309, #fbbf24);
-  --status-warn-bg: light-dark(rgba(180, 83, 9, 0.11), rgba(251, 191, 36, 0.13));
+  --status-warn-bg: light-dark(rgba(180, 83, 9, 0.11), rgba(251, 191, 36, 0.14));
   --status-danger: light-dark(#be123c, #fb7185);
   --status-danger-bg: light-dark(rgba(190, 18, 60, 0.1), rgba(251, 113, 133, 0.14));
-  --status-rest: light-dark(#475569, #94a3b8);
-  --status-rest-bg: light-dark(rgba(71, 85, 105, 0.11), rgba(148, 163, 184, 0.14));
+  --status-rest: light-dark(#52525b, #a1a1aa);
+  --status-rest-bg: light-dark(rgba(82, 82, 91, 0.11), rgba(161, 161, 170, 0.14));
 
-  --shadow-panel: light-dark(0 1px 3px rgba(15, 23, 42, 0.08), 0 8px 24px rgba(0, 0, 0, 0.45));
+  --shadow-panel: light-dark(0 8px 20px rgba(9, 9, 11, 0.08), 0 12px 28px rgba(0, 0, 0, 0.72));
 
-  --font-ui:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Chakra Petch', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --scrollbar-track: light-dark(#e2e8f0, #070b14);
-  --scrollbar-thumb: light-dark(#94a3b8, #273c5e);
+  --scrollbar-track: light-dark(#e4e4e7, #09090b);
+  --scrollbar-thumb: light-dark(#a1a1aa, #27272a);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   accent-color: var(--accent-primary);
 }
@@ -59,64 +60,206 @@ html[data-theme='light'] {
   color-scheme: light;
 }
 
-/* Fallback for browsers lacking light-dark() */
-@supports not (color: light-dark(white, black)) {
-  html[data-theme='dark'],
-  :root {
-    --surface-canvas: #070b14;
-    --surface-panel: #0c1322;
-    --surface-elevated: #121c30;
-    --surface-subtle: #0a101d;
-    --surface-input: #080e1a;
-    --text-primary: #eef4ff;
-    --text-secondary: #a9bed8;
-    --text-muted: #7d96b6;
-    --border-subtle: rgba(148, 179, 214, 0.18);
-    --border-strong: rgba(56, 189, 248, 0.36);
-    --accent-primary: #38bdf8;
-    --accent-primary-hover: #7dd3fc;
-    --accent-primary-contrast: #04101f;
-    --accent-soft: rgba(56, 189, 248, 0.13);
-    --status-success: #34d399;
-    --status-success-bg: rgba(52, 211, 153, 0.14);
-    --status-warn: #fbbf24;
-    --status-warn-bg: rgba(251, 191, 36, 0.13);
-    --status-danger: #fb7185;
-    --status-danger-bg: rgba(251, 113, 133, 0.14);
-    --status-rest: #94a3b8;
-    --status-rest-bg: rgba(148, 163, 184, 0.14);
-    --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.45);
-    --scrollbar-track: #070b14;
-    --scrollbar-thumb: #273c5e;
-  }
+/* ============================================================================
+   DESIGN ARCHITECTURES: SHONEN ARCADE (default) · CYBER TELEMETRY · CLASSIC
+   ============================================================================ */
+html[data-design='shonen'] {
+  --font-ui: 'Chakra Petch', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+}
 
-  html[data-theme='light'] {
-    --surface-canvas: #f4f7fb;
-    --surface-panel: #ffffff;
-    --surface-elevated: #eef3f9;
-    --surface-subtle: #e6edf6;
-    --surface-input: #ffffff;
-    --text-primary: #0f172a;
-    --text-secondary: #334155;
-    --text-muted: #475569;
-    --border-subtle: rgba(15, 23, 42, 0.14);
-    --border-strong: rgba(15, 23, 42, 0.28);
-    --accent-primary: #0284c7;
-    --accent-primary-hover: #0369a1;
-    --accent-primary-contrast: #ffffff;
-    --accent-soft: rgba(2, 132, 199, 0.11);
-    --status-success: #047857;
-    --status-success-bg: rgba(4, 120, 87, 0.11);
-    --status-warn: #b45309;
-    --status-warn-bg: rgba(180, 83, 9, 0.11);
-    --status-danger: #be123c;
-    --status-danger-bg: rgba(190, 18, 60, 0.1);
-    --status-rest: #475569;
-    --status-rest-bg: rgba(71, 85, 105, 0.11);
-    --shadow-panel: 0 1px 3px rgba(15, 23, 42, 0.08);
-    --scrollbar-track: #e2e8f0;
-    --scrollbar-thumb: #94a3b8;
-  }
+html[data-design='shonen'][data-theme='light'] {
+  --surface-canvas: #f3f3f5;
+  --surface-panel: #ffffff;
+  --surface-elevated: #f7f7f9;
+  --surface-subtle: #ececef;
+  --surface-input: #ffffff;
+  --text-primary: #09090b;
+  --text-secondary: #3f3f46;
+  --text-muted: #52525b;
+  --border-subtle: #18181b;
+  --shadow-panel: 0 8px 20px rgba(9, 9, 11, 0.08);
+  --scrollbar-track: #e4e4e7;
+  --scrollbar-thumb: #71717a;
+}
+
+html[data-design='shonen'][data-theme='dark'] {
+  --surface-canvas: #09090b;
+  --surface-panel: #121216;
+  --surface-elevated: #19191f;
+  --surface-subtle: #0d0d10;
+  --surface-input: #0a0a0d;
+  --text-primary: #fafafa;
+  --text-secondary: #c4c4cc;
+  --text-muted: #91919d;
+  --border-subtle: rgba(244, 244, 245, 0.16);
+  --shadow-panel: 0 12px 28px rgba(0, 0, 0, 0.72);
+  --scrollbar-track: #09090b;
+  --scrollbar-thumb: #27272a;
+}
+
+html[data-design='cyber'] {
+  --font-ui: 'Space Grotesk', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Chakra Petch', 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-design='cyber'][data-theme='light'] {
+  --surface-canvas: #edf1f0;
+  --surface-panel: #ffffff;
+  --surface-elevated: #f4f7f6;
+  --surface-subtle: #e5ecea;
+  --surface-input: #ffffff;
+  --text-primary: #0f1714;
+  --text-secondary: #33433c;
+  --text-muted: #52665d;
+  --border-subtle: rgba(15, 23, 20, 0.16);
+  --shadow-panel: 0 4px 16px rgba(15, 23, 20, 0.06);
+  --scrollbar-track: #e2e8e5;
+  --scrollbar-thumb: #94a39c;
+}
+
+html[data-design='cyber'][data-theme='dark'] {
+  --surface-canvas: #0a0c0b;
+  --surface-panel: #121514;
+  --surface-elevated: #181d1b;
+  --surface-subtle: #0d100f;
+  --surface-input: #090b0a;
+  --text-primary: #f3f7f5;
+  --text-secondary: #b4c2bb;
+  --text-muted: #899a92;
+  --border-subtle: rgba(243, 247, 245, 0.12);
+  --shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.65);
+  --scrollbar-track: #0a0c0b;
+  --scrollbar-thumb: #262e2a;
+}
+
+html[data-design='classic'] {
+  --font-ui:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-design='classic'][data-theme='light'] {
+  --surface-canvas: #f4f7fb;
+  --surface-panel: #ffffff;
+  --surface-elevated: #eef3f9;
+  --surface-subtle: #e6edf6;
+  --surface-input: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --border-subtle: rgba(15, 23, 42, 0.14);
+  --shadow-panel: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --scrollbar-track: #e2e8f0;
+  --scrollbar-thumb: #94a3b8;
+}
+
+html[data-design='classic'][data-theme='dark'] {
+  --surface-canvas: #070b14;
+  --surface-panel: #0c1322;
+  --surface-elevated: #121c30;
+  --surface-subtle: #0a101d;
+  --surface-input: #080e1a;
+  --text-primary: #eef4ff;
+  --text-secondary: #a9bed8;
+  --text-muted: #7d96b6;
+  --border-subtle: rgba(148, 179, 214, 0.18);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --scrollbar-track: #070b14;
+  --scrollbar-thumb: #273c5e;
+}
+
+/* ============================================================================
+   COLOR BATTLE PALETTES (APPLIED CLEANLY ACROSS ALL DESIGNS & MODES)
+   ============================================================================ */
+html[data-palette='crimson'][data-theme='light'] {
+  --accent-primary: #e11d48;
+  --accent-primary-hover: #be123c;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(225, 29, 72, 0.11);
+  --border-strong: rgba(225, 29, 72, 0.48);
+}
+html[data-palette='crimson'][data-theme='dark'] {
+  --accent-primary: #f43f5e;
+  --accent-primary-hover: #fb7185;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(244, 63, 94, 0.15);
+  --border-strong: rgba(244, 63, 94, 0.45);
+}
+
+html[data-palette='mint'][data-theme='light'] {
+  --accent-primary: #059669;
+  --accent-primary-hover: #047857;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(5, 150, 105, 0.11);
+  --border-strong: rgba(5, 150, 105, 0.45);
+}
+html[data-palette='mint'][data-theme='dark'] {
+  --accent-primary: #34d399;
+  --accent-primary-hover: #6ee7b7;
+  --accent-primary-contrast: #06140e;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --border-strong: rgba(52, 211, 153, 0.42);
+}
+
+html[data-palette='volt'][data-theme='light'] {
+  --accent-primary: #ca8a04;
+  --accent-primary-hover: #a16207;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(202, 138, 4, 0.12);
+  --border-strong: rgba(202, 138, 4, 0.45);
+}
+html[data-palette='volt'][data-theme='dark'] {
+  --accent-primary: #facc15;
+  --accent-primary-hover: #fde047;
+  --accent-primary-contrast: #09090b;
+  --accent-soft: rgba(250, 204, 21, 0.14);
+  --border-strong: rgba(250, 204, 21, 0.42);
+}
+
+html[data-palette='amethyst'][data-theme='light'] {
+  --accent-primary: #7c3aed;
+  --accent-primary-hover: #6d28d9;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(124, 58, 237, 0.11);
+  --border-strong: rgba(124, 58, 237, 0.45);
+}
+html[data-palette='amethyst'][data-theme='dark'] {
+  --accent-primary: #a855f7;
+  --accent-primary-hover: #c084fc;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(168, 85, 247, 0.15);
+  --border-strong: rgba(168, 85, 247, 0.45);
+}
+
+html[data-palette='oxide'][data-theme='light'] {
+  --accent-primary: #c2410c;
+  --accent-primary-hover: #9a3412;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(194, 65, 12, 0.11);
+  --border-strong: rgba(194, 65, 12, 0.45);
+}
+html[data-palette='oxide'][data-theme='dark'] {
+  --accent-primary: #f97316;
+  --accent-primary-hover: #fb923c;
+  --accent-primary-contrast: #09090b;
+  --accent-soft: rgba(249, 115, 22, 0.15);
+  --border-strong: rgba(249, 115, 22, 0.45);
+}
+
+html[data-palette='cyan'][data-theme='light'] {
+  --accent-primary: #0284c7;
+  --accent-primary-hover: #0369a1;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(2, 132, 199, 0.11);
+  --border-strong: rgba(2, 132, 199, 0.42);
+}
+html[data-palette='cyan'][data-theme='dark'] {
+  --accent-primary: #38bdf8;
+  --accent-primary-hover: #7dd3fc;
+  --accent-primary-contrast: #04101f;
+  --accent-soft: rgba(56, 189, 248, 0.13);
+  --border-strong: rgba(56, 189, 248, 0.36);
 }
 
 *,
@@ -132,7 +275,42 @@ body {
   color: var(--text-primary);
   font-family: var(--font-ui);
   line-height: 1.5;
+  caret-color: var(--accent-primary);
   -webkit-font-smoothing: antialiased;
+}
+
+html[data-design='shonen'][data-theme='light'] body {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 20px,
+    rgba(9, 9, 11, 0.024) 20px,
+    rgba(9, 9, 11, 0.024) 21px
+  );
+}
+
+html[data-design='shonen'][data-theme='dark'] body {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 20px,
+    rgba(255, 255, 255, 0.02) 20px,
+    rgba(255, 255, 255, 0.02) 21px
+  );
+}
+
+html[data-design='cyber'][data-theme='light'] body {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html[data-design='cyber'][data-theme='dark'] body {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 ::selection {
@@ -181,8 +359,9 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-/* Panel utility styled strictly from tokens */
+/* Panel utility styled strictly from tokens & active design architecture */
 .ascend-panel {
+  position: relative;
   background-color: var(--surface-panel);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-panel);
@@ -193,6 +372,56 @@ dialog::backdrop {
   background-color: var(--surface-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: 0.5rem;
+}
+
+/* Shonen Arcade panel framing across all pages */
+html[data-design='shonen'] .ascend-panel {
+  border-radius: 2px;
+  border-width: 1.5px;
+  padding-left: calc(1.25rem + 4px);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% 100%,
+    12px 100%,
+    0 calc(100% - 12px)
+  );
+}
+
+html[data-design='shonen'] .ascend-panel::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background-color: var(--accent-primary);
+  pointer-events: none;
+}
+
+html[data-design='shonen'] .ascend-panel-elevated {
+  border-radius: 2px;
+}
+
+/* Cyber Telemetry panel framing across all pages */
+html[data-design='cyber'] .ascend-panel {
+  border-radius: 3px;
+}
+
+html[data-design='cyber'] .ascend-panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border-top: 2px solid var(--accent-primary);
+  border-right: 2px solid var(--accent-primary);
+  pointer-events: none;
+}
+
+html[data-design='cyber'] .ascend-panel-elevated {
+  border-radius: 3px;
 }
 
 /* Responsive table container */
@@ -237,6 +466,7 @@ dialog::backdrop {
   .ascend-panel-elevated {
     border: 1px solid CanvasText;
     box-shadow: none;
+    clip-path: none;
   }
 
   [aria-current='page'] {

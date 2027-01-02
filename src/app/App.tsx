@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 
 import { getAscendTransportMode } from '@/data/repositories/ascendClient';
 import { useAscendData } from '@/hooks/useAscendData';
-import { useThemeSync } from '@/hooks/useThemeSync';
+import { getStoredThemePreference, useThemeSync } from '@/hooks/useThemeSync';
 import { authClient } from '@/lib/authClient';
 import { queryClient } from '@/lib/queryClient';
 import { PersistenceErrorScreen } from '@/components/feedback/PersistenceErrorScreen';
@@ -32,7 +32,7 @@ function AppSkeleton({ message }: { message: string }) {
 
 function LocalAscendFlow() {
   const { data, isLoading, error } = useAscendData(true);
-  useThemeSync(data?.settings.theme ?? 'dark');
+  useThemeSync(data?.settings.theme ?? getStoredThemePreference('dark'));
 
   if (error) {
     return <PersistenceErrorScreen error={error} />;
@@ -59,7 +59,7 @@ function CloudAscendFlow() {
   const [localSummary, setLocalSummary] = useState<LocalBrowserDataSummary | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
-  useThemeSync(data?.settings.theme ?? 'dark');
+  useThemeSync(data?.settings.theme ?? getStoredThemePreference('dark'));
 
   const refreshLocalInspection = useCallback(async () => {
     const summary = await inspectLocalBrowserData();

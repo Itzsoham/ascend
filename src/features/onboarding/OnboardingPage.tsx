@@ -18,6 +18,7 @@ import type { AccountabilityMode, ActivityManagementMode, WeeklyReviewMode } fro
 import { OnboardingFormSchema } from '@/domain/validation/schemas';
 import { Button } from '@/components/ui/button';
 import { CheckboxLikeToggle } from '@/features/onboarding/CheckboxLikeToggle';
+import { ThemeStudioControl } from '@/features/theme/ThemeStudioDialog';
 import { Input, Label, Select } from '@/components/ui/form-controls';
 import { Progress } from '@/components/ui/primitives';
 
@@ -179,11 +180,14 @@ export function OnboardingPage({ cloudMode = false, localAdoptionSlot }: Onboard
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-4 py-10">
       <div className="ascend-panel p-6 sm:p-8 space-y-6">
         <header className="space-y-2">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-6 w-6 text-[var(--accent-primary)]" aria-hidden="true" />
-            <h1 className="font-display text-3xl font-bold tracking-wide text-[var(--text-primary)]">
-              Initialize ASCEND
-            </h1>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="h-6 w-6 text-[var(--accent-primary)]" aria-hidden="true" />
+              <h1 className="font-display text-3xl font-bold tracking-wide text-[var(--text-primary)]">
+                Initialize ASCEND
+              </h1>
+            </div>
+            <ThemeStudioControl compact />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
             {cloudMode

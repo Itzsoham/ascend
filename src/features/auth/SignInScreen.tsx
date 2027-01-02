@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock, ShieldAlert } from 'lucide-react';
 
 import { fetchApiHealth, type ApiHealthResponse } from '@/data/cloud/cloudApiClient';
 import { authClient } from '@/lib/authClient';
+import { ThemeStudioControl } from '@/features/theme/ThemeStudioDialog';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/form-controls';
 
@@ -86,14 +87,17 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10">
       <section className="ascend-panel p-6 sm:p-8 space-y-6" aria-labelledby="signin-heading">
         <header className="space-y-2">
-          <div className="flex items-center gap-2.5">
-            <Lock className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
-            <h1
-              id="signin-heading"
-              className="font-display text-2xl font-bold tracking-wide text-[var(--text-primary)]"
-            >
-              Sign in to ASCEND
-            </h1>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Lock className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <h1
+                id="signin-heading"
+                className="font-display text-2xl font-bold tracking-wide text-[var(--text-primary)]"
+              >
+                Sign in to ASCEND
+              </h1>
+            </div>
+            <ThemeStudioControl compact />
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
             Private single-owner workspace synced to PostgreSQL. Public registration is disabled.

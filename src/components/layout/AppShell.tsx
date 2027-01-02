@@ -23,6 +23,7 @@ import type { AscendSnapshot } from '@/data/repositories/ascendClient';
 import { getJourneyDayNumber } from '@/domain/dates/ascendDates';
 import { PwaInstallButton } from '@/features/sync/PwaInstallControl';
 import { SyncStatusControl } from '@/features/sync/SyncStatusControl';
+import { ThemeStudioControl } from '@/features/theme/ThemeStudioDialog';
 import { useUiStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -116,6 +117,7 @@ export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeStudioControl snapshot={snapshot} compact />
           <Badge variant="accent">
             LVL {levelProgress.level} · {levelProgress.rank}
           </Badge>
@@ -200,25 +202,28 @@ export function AppShell({ snapshot, isCloudMode, onSignOut, topBanner, children
 
             <nav aria-label="Primary navigation">{renderNavLinks()}</nav>
 
-            {isCloudMode && (
-              <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <SyncStatusControl />
-                  <PwaInstallButton />
-                </div>
-                {onSignOut && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="w-full justify-start"
-                    onClick={() => void onSignOut()}
-                  >
-                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    Sign out
-                  </Button>
-                )}
-              </div>
-            )}
+            <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2.5">
+              <ThemeStudioControl snapshot={snapshot} />
+              {isCloudMode && (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <SyncStatusControl />
+                    <PwaInstallButton />
+                  </div>
+                  {onSignOut && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="w-full justify-start"
+                      onClick={() => void onSignOut()}
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      Sign out
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </aside>
 

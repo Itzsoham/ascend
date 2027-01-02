@@ -21,6 +21,7 @@ import {
   type AscendSnapshot,
 } from '@/data/repositories/ascendClient';
 import { LocalAdoptionPanel } from '@/features/migration/LocalAdoptionPanel';
+import { ThemeStudioControl } from '@/features/theme/ThemeStudioDialog';
 import {
   inspectLocalBrowserData,
   type LocalBrowserDataSummary,
@@ -289,12 +290,15 @@ export function SettingsPage({ snapshot }: SettingsPageProps) {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="set-theme">Theme</Label>
-              <Select id="set-theme" {...register('theme')}>
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
-                <option value="system">System</option>
-              </Select>
+              <Label htmlFor="set-theme">Mode &amp; Theme Studio</Label>
+              <div className="flex items-center gap-2">
+                <Select id="set-theme" {...register('theme')}>
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                  <option value="system">System</option>
+                </Select>
+                <ThemeStudioControl snapshot={snapshot} compact />
+              </div>
             </div>
 
             <div className="space-y-1.5">

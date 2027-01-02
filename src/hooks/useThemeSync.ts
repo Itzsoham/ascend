@@ -1,6 +1,22 @@
 import { useEffect } from 'react';
 
 import type { ThemePreference } from '@/domain/types';
+import { useAppearance } from '@/features/theme/appearance';
+
+const THEME_STORAGE_KEY = 'ascend_theme_pref_v1';
+
+export function getStoredThemePreference(fallback: ThemePreference = 'dark'): ThemePreference {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'dark' || raw === 'light' || raw === 'system') {
+      return raw;
+    }
+  } catch {
+    // Ignore storage read errors safely
+  }
+  return fallback;
+}
 
 function resolveEffectiveTheme(preference: ThemePreference): 'dark' | 'light' {
   if (preference === 'dark' || preference === 'light') {
@@ -13,8 +29,18 @@ function resolveEffectiveTheme(preference: ThemePreference): 'dark' | 'light' {
 }
 
 export function useThemeSync(preference: ThemePreference = 'dark') {
+  const { design, palette } = useAppearance();
+
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.design = design;
+    root.dataset.palette = palette;
+
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, preference);
+    } catch {
+      // Ignore storage write errors safely
+    }
 
     const applyTheme = () => {
       const effective = resolveEffectiveTheme(preference);
@@ -39,5 +65,5 @@ export function useThemeSync(preference: ThemePreference = 'dark') {
     const onChange = () => applyTheme();
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, [preference]);
+  }, [preference, design, palette]);
 }
