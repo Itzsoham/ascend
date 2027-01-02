@@ -48,11 +48,24 @@ export function getServerEnv(): ServerEnv {
     );
   }
 
+  const rawAuthUrl = parsed.BETTER_AUTH_URL.trim();
+  const vercelProdHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const vercelPreviewHost = process.env.VERCEL_URL?.trim();
+  const fallbackVercelUrl = vercelProdHost
+    ? `https://${vercelProdHost}`
+    : vercelPreviewHost
+      ? `https://${vercelPreviewHost}`
+      : '';
+  const resolvedAuthUrl =
+    isProduction && (!rawAuthUrl || rawAuthUrl.startsWith('http://localhost')) && fallbackVercelUrl
+      ? fallbackVercelUrl
+      : rawAuthUrl || 'http://localhost:5174';
+
   cachedEnv = {
     databaseUrl: parsed.DATABASE_URL.trim(),
     directUrl: parsed.DIRECT_URL.trim(),
     betterAuthSecret: secret,
-    betterAuthUrl: parsed.BETTER_AUTH_URL.trim() || 'http://localhost:5174',
+    betterAuthUrl: resolvedAuthUrl,
     ownerEmail: parsed.OWNER_EMAIL.trim().toLowerCase(),
     ownerBootstrapPassword: parsed.OWNER_BOOTSTRAP_PASSWORD,
     ownerDisplayName: parsed.OWNER_DISPLAY_NAME.trim(),

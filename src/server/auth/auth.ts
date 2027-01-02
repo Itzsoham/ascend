@@ -12,6 +12,11 @@ function buildTrustedOrigins(baseUrl: string, isProduction: boolean): string[] {
     origins.add(`https://${vercelUrl}`);
   }
 
+  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProdUrl) {
+    origins.add(`https://${vercelProdUrl}`);
+  }
+
   const vercelBranchUrl = process.env.VERCEL_BRANCH_URL?.trim();
   if (vercelBranchUrl) {
     origins.add(`https://${vercelBranchUrl}`);

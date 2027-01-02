@@ -53,6 +53,13 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
       });
 
       if (result.error) {
+        const status = (result.error as { status?: number }).status;
+        if (status && status >= 500) {
+          setErrorMessage(
+            `API server error (${status}). Check Vercel function logs and environment configuration.`
+          );
+          return;
+        }
         setErrorMessage(
           result.error.message ||
             'Invalid email or password. Verify OWNER_EMAIL and OWNER_BOOTSTRAP_PASSWORD via npm run owner:seed.'
